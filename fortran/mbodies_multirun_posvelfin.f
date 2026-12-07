@@ -4,7 +4,7 @@ C-------------------------------------------------------------------------
 C                   Main program
 C-------------------------------------------------------------------------
 C
-        PROGRAM MBODIES_MULTI
+        PROGRAM MULTIRUN_EXTRACT
 
         include 'swift.inc'
 
@@ -15,8 +15,8 @@ C
         INTEGER*4 NBIN(NMAXBIN)
         REAL*4, DIMENSION(:,:), ALLOCATABLE :: DATA4
         REAL*4, DIMENSION(-NPLMAX:NTPMAX) :: TA,TINC,TE,TR,TEX,TEY,TEZ,
-     &                   TX,TY,TZ,TCAPOM,TOMEGA,TCAPM,TEPX,TEPY,TEPZ
-
+     &                   TX,TY,TZ,TCAPOM,TOMEGA,TCAPM,TEPX,TEPY,TEPZ,
+     &                   TVX,TVY,TVZ
         INTEGER*4 NT,IPL,K,IBIN,ISNAPTOT,NSNAP,IREAD,SIZ,ISNAP
         REAL*8 XJ(NPLMAX),YJ(NPLMAX),ZJ(NPLMAX),MASS(NPLMAX)
         REAL*8 VXJ(NPLMAX),VYJ(NPLMAX),VZJ(NPLMAX)
@@ -52,6 +52,8 @@ C
 
         CHARACTER*256 OUTFILE(NSMAX),INPARFILE,INPLFILE,INTPFILE(NSMAX),
      &           FOPENSTAT,DIRO(NSMAX),DIRS,GNAME(NSMAX),DEV,EXTRFILE
+
+ 199    FORMAT(1X,6(1D14.6,1X))
 
         NPO=200
         print*,' '
@@ -95,11 +97,10 @@ C
 
         WRITE(*,*) ' '
         WRITE(*,*) 'Enter name of extract file: '
-        READ(*,'(A)') DEV
-c        READ(*,'(A)') EXTRFILE
-c        IU = 20
-c        DR = 180.0/PI
-c        DEV=TRIM(DIRO(1))//'/'//TRIM(EXTRFILE)//'.dat'
+        READ(*,'(A)') EXTRFILE
+        IU = 20
+        DR = 180.0/PI
+        DEV=TRIM(DIRO(1))//'/'//TRIM(EXTRFILE)//'.dat'
 
         IF (BTEST(IFLGCHK,0)) THEN
            WRITE(*,*) ' Reading INTEGER*2 binary files '
@@ -144,10 +145,10 @@ c          OLOC=0
           DO WHILE(T.LT.TIM)
             IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 i set = Integer*2
               IERR = IO_READ_HDR(IU,T,NBOD,NLEFT)
-c              print*,'flag 0',T,nbod,nleft
+              print*,'flag 0',T,nbod,nleft
             ELSE
               IERR = IO_READ_HDR_R(IU,T,NBOD,NLEFT)
-c              print*,'flag non 0',t,nbod,nleft
+              print*,'flag non 0',t,nbod,nleft
             ENDIF
             IF (IERR.NE.0) EXIT
 c            IF (MOD(IREAD,50).EQ.0)
@@ -192,9 +193,6 @@ c              IF (NS.EQ.nref) THEN
           END DO
           CLOSE(IU)
         END DO
-
-        print*,'SIZ=',siz
-
         ALLOCATE(DATA4(SIZ,11))
         DATA4 = SNGL(0.0d0)
         ISIZ = 0
@@ -287,6 +285,9 @@ c        print*,oloc(1:nbod0,1:nbod0)
                 TX(-I) = SNGL(XB(I))
                 TY(-I) = SNGL(YB(I))
                 TZ(-I) = SNGL(ZB(I))
+                TVX(-I) = SNGL(VXB(I))
+                TVY(-I) = SNGL(VYB(I))
+                TVZ(-I) = SNGL(VZB(I))
                 TEX(-I) = SNGL(EX(I))
                 TEY(-I) = SNGL(EY(I))
                 TEZ(-I) = SNGL(EZ(I))
@@ -323,6 +324,9 @@ c        print*,oloc(1:nbod0,1:nbod0)
                   TX(NTP) = SNGL(CXB)
                   TY(NTP) = SNGL(CYB)
                   TZ(NTP) = SNGL(CZB)
+                  TVX(NTP) = SNGL(CVXB)
+                  TVY(NTP) = SNGL(CVYB)
+                  TVZ(NTP) = SNGL(CVZB)
                 END IF
               END IF
             END DO
@@ -363,6 +367,26 @@ c        print*,oloc(1:nbod0,1:nbod0)
             END DO
             ISIZ = ISIZ+NBOD+NTP
             print*,'Creating snapshot at T=',SNGL(T),' npts=',NBOD+NTP
+
+c Stockage positions et vitesses des corps et particules finals
+
+            IF(ISNAP.EQ.ISNAPTOT) THEN
+
+                open(22,file='posvel_ECrvMulti_planets.dat',
+     &            status='unknown')
+                DO I=-1,-NBOD,-1
+                    write(22,199)TX(i),TY(i),TZ(i),TVX(i),TVY(i),TVZ(i)
+                END DO
+                close(22)
+
+                open(23,file='posvel_ECrvMulti_particles.dat',
+     &            status='unknown')
+                DO I=1,NTP
+                   write(23,199)TX(i),TY(i),TZ(i),TVX(i),TVY(i),TVZ(i)
+                END DO
+                close(23)
+            END IF
+
           END IF
           IREAD=IREAD+1
         END DO
@@ -531,4 +555,4 @@ c        WRITE(*,*) ' C1,C2,C3 ',C1,C2,C3
         END SUBROUTINE
 c-------------------------------------------------------------------------
 
-        END PROGRAM MBODIES_MULTI
+        END PROGRAM MULTIRUN_EXTRACT

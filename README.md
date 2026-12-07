@@ -42,7 +42,7 @@ To point to a different location:
 Or build a single utility:
 
 ```
-./setup.sh --build=gen_all_multi
+./setup.sh --build=gen_all_multirun
 ```
 
 ### Debug build
@@ -72,19 +72,19 @@ utilities/
 │   ├── @make_utilities.template     # Build script template
 │   ├── @make_utilities              # Generated build script
 │   ├── *.f                          # Fortran source files (tracked)
-│   ├── gen_all_multi.template.f     # Template (tracked, needs setup.sh)
-│   ├── gen_multi_reprise.template.f # Template (tracked, needs setup.sh)
-│   ├── gen_all_multi.f              # Generated from template (ignored)
-│   └── gen_multi_reprise.f          # Generated from template (ignored)
+│   ├── gen_all_multirun.template.f     # Template (tracked, needs setup.sh)
+│   ├── gen_multirun_reprise.template.f # Template (tracked, needs setup.sh)
+│   ├── gen_all_multirun.f              # Generated from template (ignored)
+│   └── gen_multirun_reprise.f          # Generated from template (ignored)
 ├── sh/
-│   ├── gen_all_multi.template.sh    # Shell script template (tracked)
-│   ├── gen_all_multi.sh             # Generated shell script (ignored)
-│   ├── paramsmulti.template.in      # Input file template (tracked)
-│   └── paramsmulti.in               # Generated input file (ignored)
+│   ├── gen_all_multirun.template.sh    # Shell script template (tracked)
+│   ├── gen_all_multirun.sh             # Generated shell script (ignored)
+│   ├── paramsmultirun.template.in      # Input file template (tracked)
+│   └── paramsmultirun.in               # Generated input file (ignored)
 └── workspace/                       # Runtime directories (ignored)
     ├── working/
     ├── TMP/
-    └── multi/
+    └── multirun/
 ```
 
 ## Options

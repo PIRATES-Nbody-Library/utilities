@@ -4,7 +4,7 @@ C-------------------------------------------------------------------------
 C                   Main program
 C-------------------------------------------------------------------------
 C
-        PROGRAM MULTI_EXTRACT
+        PROGRAM MULTIRUN_EXTRACT
 
         include 'swift.inc'
 
@@ -596,4 +596,4 @@ c        WRITE(*,*) ' C1,C2,C3 ',C1,C2,C3
         END SUBROUTINE
 c-------------------------------------------------------------------------
 
-        END PROGRAM MULTI_EXTRACT
+        END PROGRAM MULTIRUN_EXTRACT

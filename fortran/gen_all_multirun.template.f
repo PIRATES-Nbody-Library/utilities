@@ -3,7 +3,7 @@ C-------------------------------------------------------------------------
 C                   Main program
 C-------------------------------------------------------------------------
 C
-        PROGRAM GEN_ALL_MULTI
+        PROGRAM GEN_ALL_MULTIRUN
 
         include 'swift.inc' ! defines implicit none
 
@@ -77,7 +77,7 @@ C
         INTEGER IFLGCHK
         CHARACTER*1 :: REP
         CHARACTER*32 NAME
-        CHARACTER*10 INPLFILE
+        CHARACTER*13 INPLFILE
         CHARACTER*65 FPLANETS
         INTEGER*4 NBOD,IALPHA,IP1,IP2,IUFLG,ICFLG,IRFLG
         INTEGER*4 NNN1,NNN2
@@ -95,11 +95,11 @@ c Setting up used writing formats
 
 c     Opening file to write instructions for extraction
 
-        MEXTRFILE='mextract_all_multi.sh'
+        MEXTRFILE='mextract_all_multirun.sh'
         OPEN(51,FILE=MEXTRFILE,STATUS='UNKNOWN')
         WRITE(51,'(a)')'#! /bin/bash'
 
-c     Input parameters to create simulation files (reads the gen_all_multi.sh script
+c     Input parameters to create simulation files (reads the gen_all_multirun.sh script
 
         OK=.FALSE.
         DO WHILE(.NOT.OK)
@@ -229,7 +229,7 @@ C...  Calc the radii
         CALL RANDOM_SEED()
 c        print*,seed
         READ (*,'(a)')SIMUNAME
-        DIRSIM='__MULTI_DIR__/'//TRIM(SIMUNAME)
+        DIRSIM='__MULTIRUN_DIR__/'//TRIM(SIMUNAME)
         WRITE(*,*) 'Enter name of test particle data file : '
         READ(*,'(a)')INTPFILE
         print*,intpfile
@@ -237,8 +237,8 @@ c        print*,seed
         WRITE(*,*) 'Enter name of parameter file : '
         READ(*,'(a)')INPARFILE
         print*,inparfile
-        call io_init_param_multirun(inparfile,t0,tstop,dtmin,dtout,dtdump,
-     &         iflgchk,rmin,rmax,rmaxu,qmin,lclose,diro,dirs,
+        call io_init_param_multirun(inparfile,t0,tstop,dtmin,dtout,
+     &         dtdump,iflgchk,rmin,rmax,rmaxu,qmin,lclose,diro,dirs,
      &         gname,outfile,fopenstat)
         DO I=2,NBOD
           DTBOD(I) = DTMIN*2.d0*PI*SQRT(ABOD(I)**3/(MASS(I)+MASS(1)))
@@ -250,7 +250,7 @@ c        print*,seed
         WRITE(51,'(a)')'simname="'//TRIM(GNAME)//'"'
         WRITE(PARFILE,2202)SNGL(TSTOP)
         WRITE(51,'(a)')TRIM(PARFILE)
-        WRITE(51,'(a)')'__BIN_DIR__/mbodies_multi <<!'
+        WRITE(51,'(a)')'__BIN_DIR__/mbodies_multirun <<!'
 
         IPAR = INDEX(INPARFILE,'.')
         CNTFILE = 0
@@ -379,11 +379,11 @@ c
      &           lclose,dirs,diro,outfile,fopenstat)
                 WRITE(MVSFILE,5000)CNTFILE
                 OPEN(31,FILE=MVSFILE,STATUS='UNKNOWN')
-                WRITE(31,'(a)')'__MULTI_DIR__/'
+                WRITE(31,'(a)')'__MULTIRUN_DIR__/'
      &          //TRIM(SIMUNAME)//'/'//TRIM(PARFILE)
-                WRITE(31,'(a)')'__MULTI_DIR__/'
+                WRITE(31,'(a)')'__MULTIRUN_DIR__/'
      &          //TRIM(SIMUNAME)//'/'//TRIM(INPLFILE)
-                WRITE(31,'(a)')'__MULTI_DIR__/'
+                WRITE(31,'(a)')'__MULTIRUN_DIR__/'
      &          //TRIM(SIMUNAME)//'/'//TRIM(TPFILE)
                 WRITE(31,'(a)')'1d-8'
                 CLOSE(31)
@@ -392,7 +392,7 @@ c
                 WRITE(31,'(a)')'#!/bin/bash'
                 WRITE(31,'(a)')' '
                 WRITE(31,'(a)')'__SWIFT_DIR__/main'
-     &          //'/swift_rmvs3_multirun < __MULTI_DIR__/'
+     &          //'/swift_rmvs3_multirun < __MULTIRUN_DIR__/'
      &          //TRIM(SIMUNAME)//'/'//TRIM(MVSFILE)
                 CLOSE(31)
                 CALL SYSTEM('chmod ogu+x '//TRIM(GOFILE))
@@ -428,7 +428,7 @@ c
         END DO
         WRITE(51,'(a)')'!'
         WRITE(51,'(a)')'__BIN_DIR__'
-     &   //'/mbodies_comet_multi << !'
+     &   //'/mbodies_comet_multirun << !'
         WRITE(51,'(a)')TRIM(DIRSIM)//'/'//'extraction/cometfile.dat'
         WRITE(51,2203)peri_comet
         WRITE(51,2201)CNTFILE
@@ -782,8 +782,8 @@ c Authors:  Martin Duncan
 c Date:    3/2/93
 c Last revision:  5/10/94 HFL
 
-        subroutine io_dump_param_multirun(dparfile,t,tstop,dt,dtout,dtdump,
-     &           iflgchk,rmin,rmax,rmaxu,qmin,lclose,dirs,
+        subroutine io_dump_param_multirun(dparfile,t,tstop,dt,dtout,
+     &           dtdump, iflgchk,rmin,rmax,rmaxu,qmin,lclose,dirs,
      &           gname,outfile,fopenstat)
 
         include 'swift.inc'
@@ -848,4 +848,4 @@ c____________________________________________________________________________
 c
 c
 
-        end program gen_all_multi
+        end program gen_all_multirun

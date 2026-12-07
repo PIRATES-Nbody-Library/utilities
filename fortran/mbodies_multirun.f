@@ -1,9 +1,10 @@
+
 C
 C-------------------------------------------------------------------------
 C                   Main program
 C-------------------------------------------------------------------------
 C
-        PROGRAM MULTI_COMET
+        PROGRAM MBODIES_MULTIRUN
 
         include 'swift.inc'
 
@@ -12,8 +13,7 @@ C
         INTEGER*4, PARAMETER :: NMAXBIN = NINT(RMAXBIN/BINR)
         INTEGER*4, PARAMETER :: NSMAX = 20
         INTEGER*4 NBIN(NMAXBIN)
-        REAL*4, DIMENSION(:,:), ALLOCATABLE :: DATA4,comet
-        integer*4, dimension(:), allocatable :: idtot,idcomet
+        REAL*4, DIMENSION(:,:), ALLOCATABLE :: DATA4
         REAL*4, DIMENSION(-NPLMAX:NTPMAX) :: TA,TINC,TE,TR,TEX,TEY,TEZ,
      &                   TX,TY,TZ,TCAPOM,TOMEGA,TCAPM,TEPX,TEPY,TEPZ
 
@@ -32,8 +32,8 @@ C
         real*8 matp(NPLMAX,NTPMAX),umatp(NPLMAX,NTPMAX)
         REAL*8 ETA(NPLMAX),MU(NPLMAX),WIMPMFP(NTPMAX)
         REAL*8 EPXT,EPYT,EPZT,EXT,EYT,EZT,MPAS(3,3)
-        INTEGER*4 ISTAT(NTPMAX,NSTAT),OLOC(NPLMAX,NPLMAX),icom,ncom
-        REAL*8 RSTAT(NTPMAX,NSTATR),etatp(NTPMAX),qmax
+        INTEGER*4 ISTAT(NTPMAX,NSTAT),OLOC(NPLMAX,NPLMAX)
+        REAL*8 RSTAT(NTPMAX,NSTATR),etatp(NTPMAX)
         REAL*8 DTSNAP,RR,TIM,XT,YT,ZT,VXT,VYT,VZT,TDEB,q
         INTEGER*4 NBOD,NTP,IERR,IFOL,ISTEP,KBIN,OLOCT(NPLMAX,NTPMAX)
         INTEGER*4 IFLGCHK,IU,NLEFT,I,ID,J,ISIZ,ISNAPST,SNAPST,nref
@@ -51,32 +51,19 @@ C
         REAL*8 SUMX,SUMY,SUMZ,SUMVX,SUMVY,SUMVZ,ETAL,j2rp2,j4rp4
 
         CHARACTER*256 OUTFILE(NSMAX),INPARFILE,INPLFILE,INTPFILE(NSMAX),
-     &           FOPENSTAT,DIRO(NSMAX),DIRS,GNAME(NSMAX),DEV,EXTRFILE,
-     &	         cometfile
-
- 99     FORMAT(1X,1D14.6,1X)
- 199    format(1X,6(1D14.6,1X))
- 999    FORMAT(1X,7(1D14.6,1X))
+     &           FOPENSTAT,DIRO(NSMAX),DIRS,GNAME(NSMAX),DEV,EXTRFILE
 
         NPO=200
         print*,' '
         KBIN = NMAXBIN/10
         COLL=.FALSE.
-
-        write(*,*) 'Enter name of outfile:'
-        read(*,'(a)') cometfile
-        print*,cometfile
-        write(*,*) 'Enter value for periastron investigated:'
-        read(*,*)qmax
-        print*,qmax
-
         WRITE(*,*)'Enter number of individual simulations : '
         READ(*,*) NBSIMU
         DO I=1,NBSIMU
           WRITE(*,*)'Enter name of parameter data file : ',I
           READ(*,'(a)')inparfile
-          call io_init_param_multirun(inparfile,t0,tstop,dt,dtout,dtdump,
-     &         iflgchk,rmin,rmax,rmaxu,qmin,lclose,diro(i),dirs,
+          call io_init_param_multirun(inparfile,t0,tstop,dt,dtout,
+     &         dtdump, iflgchk,rmin,rmax,rmaxu,qmin,lclose,diro(i),dirs,
      &         gname(i),outfile(i),fopenstat)
         END DO
 
@@ -106,11 +93,12 @@ C
         CALL IO_INIT_PL(INPLFILE,LCLOSE,IFLGCHK,NBOD0,
      &       MASS,XH,YH,ZH,VXH,VYH,VZH,RPLSQ,j2rp2,j4rp4)
 
-c        WRITE(*,*) ' '
-c        WRITE(*,*) 'Enter name of extract file: '
+        WRITE(*,*) ' '
+        WRITE(*,*) 'Enter name of extract file: '
+        READ(*,'(A)') DEV
 c        READ(*,'(A)') EXTRFILE
-        IU = 20
-        DR = 180.0/PI
+c        IU = 20
+c        DR = 180.0/PI
 c        DEV=TRIM(DIRO(1))//'/'//TRIM(EXTRFILE)//'.dat'
 
         IF (BTEST(IFLGCHK,0)) THEN
@@ -129,7 +117,6 @@ c        DEV=TRIM(DIRO(1))//'/'//TRIM(EXTRFILE)//'.dat'
         END DO
 
         DO NS = 1,NBSIMU
-c          print*,ns
           write(*,*) 'Enter name of test particle data file : '
           read(*,'(a)') intpfile(ns)
           call io_init_tp(intpfile(ns),ntp0(ns),xht,yht,zht,vxht,vyht,
@@ -140,20 +127,6 @@ c          print*,ns
      &        vxht(i),vyht(i),vzht(i),mass(1),ialpha,ainit(j+i),e,q)
           end do
         END DO
-
-
-
-        allocate(idtot(NTPMAX))
-        allocate(idcomet(NTPMAX))
-        allocate(comet(NTPMAX*isnaptot,7))
-
-c        allocate(idcomet(sum(ntp0(1:ns))*isnaptot))
-c        allocate(comet(sum(ntp0(1:ns))*isnaptot,5))
-
-        icom=0
-        idtot=0
-        idcomet=0
-        comet=0
 
         SIZ = MAX(NBOD0,3)+NBOD0
 
@@ -219,6 +192,9 @@ c              IF (NS.EQ.nref) THEN
           END DO
           CLOSE(IU)
         END DO
+
+        print*,'SIZ=',siz
+
         ALLOCATE(DATA4(SIZ,11))
         DATA4 = SNGL(0.0d0)
         ISIZ = 0
@@ -331,7 +307,6 @@ c        print*,oloc(1:nbod0,1:nbod0)
               IF (OK) THEN
                 IF ((E.LT.1.0d0).and.(e.ge.0.0d0)) THEN
                   NTP=NTP+1
-                  idtot(ntp)=id
                   TA(NTP)=SNGL(A)
                   TE(NTP)=SNGL(E)
                   TINC(NTP)=SNGL(INC*DR)
@@ -355,62 +330,39 @@ c        print*,oloc(1:nbod0,1:nbod0)
 
           IF (OK) THEN
             ISNAP = ISNAP+1
-
-            IF (ISNAP.le.ISNAPTOT) THEN
-
-              DATA4(ISIZ+1,1) = SNGL(T)
-              DATA4(ISIZ+1,2) = REAL(NBOD)
-              DATA4(ISIZ+1,3) = REAL(NTP)
-              DATA4(ISIZ+1,4) = REAL(ISNAP)
-              DATA4(ISIZ+1,5) = REAL(ISNAPTOT)
-              ISIZ = ISIZ+1
-                DO I=-1,-NBOD,-1
-                  DATA4(ISIZ-I,1)=TA(I)
-                  DATA4(ISIZ-I,2)=TE(I)
-                  DATA4(ISIZ-I,3)=TEX(I)
-                  DATA4(ISIZ-I,4)=TEY(I)
-                  DATA4(ISIZ-I,5)=TEZ(I)
-                  DATA4(ISIZ-I,6)=TEPX(I)
-                  DATA4(ISIZ-I,7)=TEPY(I)
-                  DATA4(ISIZ-I,8)=TEPZ(I)
-                  DATA4(ISIZ-I,9)=TX(I)
-                  DATA4(ISIZ-I,10)=TY(I)
-                  DATA4(ISIZ-I,11)=TZ(I)
-                END DO
-                DO I=1,NTP
-                  DATA4(ISIZ+I+NBOD,1)=TA(I)
-                  DATA4(ISIZ+I+NBOD,2)=TE(I)
-                  DATA4(ISIZ+I+NBOD,3)=TINC(I)
-                  DATA4(ISIZ+I+NBOD,4)=TCAPOM(I)
-                  DATA4(ISIZ+I+NBOD,5)=TOMEGA(I)
-                  DATA4(ISIZ+I+NBOD,6)=TCAPM(I)
-                  DATA4(ISIZ+I+NBOD,7)=TR(I)
-                  DATA4(ISIZ+I+NBOD,9)=TX(I)
-                  DATA4(ISIZ+I+NBOD,10)=TY(I)
-                  DATA4(ISIZ+I+NBOD,11)=TZ(I)
-
-c Here we will store information on particles which periastron is inferior to the value given from the start
-
-                IF (TA(I)*(1.D0-TE(I)).le.qmax) THEN
-                  icom=icom+1
-                  comet(icom,1)=dble(isnap)
-                  comet(icom,2)=dble(idtot(i))
-                  comet(icom,3)=ainit(idtot(i))
-                  comet(icom,4)=ta(i)*(1-te(i))
-                  comet(icom,5)=te(i)
-                  comet(icom,6)=tinc(i)
-                  comet(icom,7)=tomega(i)
-                  idcomet(idtot(i))=1
-                END IF
-              END DO
-
-            END IF
-
-c            print*,isnap
-c            print*,comet(1,1)
-
+            DATA4(ISIZ+1,1) = SNGL(T)
+            DATA4(ISIZ+1,2) = REAL(NBOD)
+            DATA4(ISIZ+1,3) = REAL(NTP)
+            DATA4(ISIZ+1,4) = REAL(ISNAP)
+            DATA4(ISIZ+1,5) = REAL(ISNAPTOT)
+            ISIZ = ISIZ+1
+            DO I=-1,-NBOD,-1
+              DATA4(ISIZ-I,1)=TA(I)
+              DATA4(ISIZ-I,2)=TE(I)
+              DATA4(ISIZ-I,3)=TEX(I)
+              DATA4(ISIZ-I,4)=TEY(I)
+              DATA4(ISIZ-I,5)=TEZ(I)
+              DATA4(ISIZ-I,6)=TEPX(I)
+              DATA4(ISIZ-I,7)=TEPY(I)
+              DATA4(ISIZ-I,8)=TEPZ(I)
+              DATA4(ISIZ-I,9)=TX(I)
+              DATA4(ISIZ-I,10)=TY(I)
+              DATA4(ISIZ-I,11)=TZ(I)
+            END DO
+            DO I=1,NTP
+              DATA4(ISIZ+I+NBOD,1)=TA(I)
+              DATA4(ISIZ+I+NBOD,2)=TE(I)
+              DATA4(ISIZ+I+NBOD,3)=TINC(I)
+              DATA4(ISIZ+I+NBOD,4)=TCAPOM(I)
+              DATA4(ISIZ+I+NBOD,5)=TOMEGA(I)
+              DATA4(ISIZ+I+NBOD,6)=TCAPM(I)
+              DATA4(ISIZ+I+NBOD,7)=TR(I)
+              DATA4(ISIZ+I+NBOD,9)=TX(I)
+              DATA4(ISIZ+I+NBOD,10)=TY(I)
+              DATA4(ISIZ+I+NBOD,11)=TZ(I)
+            END DO
             ISIZ = ISIZ+NBOD+NTP
-c print*,'Creating snapshot at T=',SNGL(T),' npts=',NBOD+NTP
+            print*,'Creating snapshot at T=',SNGL(T),' npts=',NBOD+NTP
           END IF
           IREAD=IREAD+1
         END DO
@@ -419,30 +371,28 @@ c print*,'Creating snapshot at T=',SNGL(T),' npts=',NBOD+NTP
         END DO
         print*,siz,isnaptot
 
-        ncom=icom
-
-        OPEN(18,FILE=cometfile,status='unknown')
-        DO I=1,ncom
-           if (comet(i,7).gt.360.0D0) then
-              comet(i,7)=comet(i,5)-360.0D0
-           end if
-           WRITE(18,999)comet(i,1),comet(i,2),comet(i,3),
-     &       comet(i,4),comet(i,5),comet(i,6),comet(i,7)
-        END DO
-        CLOSE(18)
-
-        DEALLOCATE(DATA4)
-        deallocate(idtot)
-        deallocate(comet)
-        deallocate(idcomet)
+        open(21,file=dev,status='unknown')
+        write(21,*)siz,11,1
+        write(21,*)data4
+        close(21)
+        deallocate(data4)
 
 
-        contains
+
+
+c        CALL IMWRITE(DEV,
+c     &             DATA4,SIZ,BINR,RMAXBIN,DBLE(NBOD),11,0.,0.,0.,
+c     &             1,0.,0.,0.,SNGL(-10000.),SNGL(0.001),
+c     &             0.,0.,0.,ERROR)
+c        DEALLOCATE(DATA4)
+c        END
+
 C
 C--------------------------------------------------------------------
 C               Keplerian orbit stuff
 C--------------------------------------------------------------------
 C
+        CONTAINS
 
         SUBROUTINE KEPLER_STUFF(GM,A,E,INC,CAPOM,OMEGA,CAPM,
      &                   R,CX,CY,CZ,VX,VY,VZ,EX,EY,EZ,EPX,EPY,EPZ)
@@ -581,4 +531,4 @@ c        WRITE(*,*) ' C1,C2,C3 ',C1,C2,C3
         END SUBROUTINE
 c-------------------------------------------------------------------------
 
-        END PROGRAM MULTI_COMET
+        END PROGRAM MBODIES_MULTIRUN

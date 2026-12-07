@@ -14,7 +14,7 @@
 #                              (default: ../Nbody_simulation_suite/swift_pirates)
 #   --bin-dir=PATH             Executables directory (default: ./bin)
 #   --tmp-dir=PATH             Temporary/dump dir (default: ./workspace/TMP)
-#   --multi-dir=PATH           Multi-sim dir (default: ./workspace/multi)
+#   --multirun-dir=PATH        Multirun-sim dir (default: ./workspace/multirun)
 #   --sbatch-account=NAME      SBATCH account (default: myaccount)
 #   --sbatch-email=EMAIL       SBATCH email (default: user@example.com)
 #   --sbatch-partition=NAME    SBATCH partition (default: standard)
@@ -37,7 +37,7 @@ FORTRAN=""
 FFLAGS=""
 BIN_DIR=""
 TMP_DIR=""
-MULTI_DIR=""
+MULTIRUN_DIR=""
 SBATCH_ACCOUNT="myaccount"
 SBATCH_EMAIL="user@example.com"
 SBATCH_PARTITION="standard"
@@ -60,7 +60,7 @@ print_help() {
     echo "  ./setup.sh                              # Auto-detect, generate files"
     echo "  ./setup.sh --compiler=gfortran          # Use gfortran"
     echo "  ./setup.sh --build                      # Generate files and build all"
-    echo "  ./setup.sh --build=gen_all_multi         # Build single utility"
+    echo "  ./setup.sh --build=gen_all_multirun     # Build single utility"
     echo "  ./setup.sh --debug --build              # Debug build"
     echo "  ./setup.sh --clean                      # Remove generated files"
     echo "  ./setup.sh --no-workspace               # Skip workspace creation"
@@ -83,8 +83,8 @@ for arg in "$@"; do
         --tmp-dir=*)
             TMP_DIR="${arg#*=}"
             ;;
-        --multi-dir=*)
-            MULTI_DIR="${arg#*=}"
+        --multirun-dir=*)
+            MULTIRUN_DIR="${arg#*=}"
             ;;
         --sbatch-account=*)
             SBATCH_ACCOUNT="${arg#*=}"
@@ -288,28 +288,28 @@ resolve_paths() {
         if [ -z "$TMP_DIR" ]; then
             TMP_DIR="${SCRIPT_DIR}/workspace/TMP"
         fi
-        if [ -z "$MULTI_DIR" ]; then
-            MULTI_DIR="${SCRIPT_DIR}/workspace/multi"
+        if [ -z "$MULTIRUN_DIR" ]; then
+            MULTIRUN_DIR="${SCRIPT_DIR}/workspace/multirun"
         fi
 
-        for dir in "$TMP_DIR" "$MULTI_DIR"; do
+        for dir in "$TMP_DIR" "$MULTIRUN_DIR"; do
             if [ -d "$dir" ]; then
                 info "Directory already exists, skipping: $dir"
             fi
         done
 
         TMP_DIR="$(resolve_path "$TMP_DIR")"
-        MULTI_DIR="$(resolve_path "$MULTI_DIR")"
+        MULTIRUN_DIR="$(resolve_path "$MULTIRUN_DIR")"
 
         info "TMP_DIR: $TMP_DIR"
-        info "MULTI_DIR: $MULTI_DIR"
+        info "MULTIRUN_DIR: $MULTIRUN_DIR"
     else
         # Still need values for template substitution
         if [ -z "$TMP_DIR" ]; then
             TMP_DIR="${SCRIPT_DIR}/workspace/TMP"
         fi
-        if [ -z "$MULTI_DIR" ]; then
-            MULTI_DIR="${SCRIPT_DIR}/workspace/multi"
+        if [ -z "$MULTIRUN_DIR" ]; then
+            MULTIRUN_DIR="${SCRIPT_DIR}/workspace/multirun"
         fi
         info "Skipping workspace directory creation (--no-workspace)"
     fi
@@ -323,7 +323,7 @@ do_clean() {
         info "Cleaning..."
 
         # Remove generated Fortran source files (from templates)
-        for f in gen_all_multi gen_multi_reprise; do
+        for f in gen_all_multirun gen_multirun_reprise; do
             target="$SCRIPT_DIR/fortran/${f}.f"
             [ -f "$target" ] && rm -f "$target" && info "Removed: $target"
         done
@@ -335,7 +335,7 @@ do_clean() {
         rm -f "$SCRIPT_DIR/fortran/@make_utilities"
 
         # Remove generated shell script
-        rm -f "$SCRIPT_DIR/sh/gen_all_multi.sh"
+        rm -f "$SCRIPT_DIR/sh/gen_all_multirun.sh"
 
         # Remove executables
         if [ -d "$SCRIPT_DIR/bin" ]; then
@@ -367,7 +367,7 @@ generate_fortran() {
             -e "s|__SWIFT_DIR__|${SWIFT_DIR}|g" \
             -e "s|__BIN_DIR__|${BIN_DIR}|g" \
             -e "s|__TMP_DIR__|${TMP_DIR}|g" \
-            -e "s|__MULTI_DIR__|${MULTI_DIR}|g" \
+            -e "s|__MULTIRUN_DIR__|${MULTIRUN_DIR}|g" \
             -e "s|__SBATCH_ACCOUNT__|${SBATCH_ACCOUNT}|g" \
             -e "s|__SBATCH_EMAIL__|${SBATCH_EMAIL}|g" \
             -e "s|__SBATCH_PARTITION__|${SBATCH_PARTITION}|g" \
@@ -385,17 +385,17 @@ generate_fortran() {
 generate_shell() {
     info "Generating shell scripts and input files from templates..."
 
-    # gen_all_multi.template.sh -> gen_all_multi.sh
-    template="$SCRIPT_DIR/sh/gen_all_multi.template.sh"
-    target="$SCRIPT_DIR/sh/gen_all_multi.sh"
+    # gen_all_multirun.template.sh -> gen_all_multirun.sh
+    template="$SCRIPT_DIR/sh/gen_all_multirun.template.sh"
+    target="$SCRIPT_DIR/sh/gen_all_multirun.sh"
     if [ -f "$template" ]; then
         sed \
         -e "s|__BIN_DIR__|${BIN_DIR}|g" \
-        -e "s|__MULTI_DIR__|${MULTI_DIR}|g" \
+        -e "s|__MULTIRUN_DIR__|${MULTIRUN_DIR}|g" \
         -e "s|__TMP_DIR__|${TMP_DIR}|g" \
         "$template" > "$target"
         chmod +x "$target"
-        info "  gen_all_multi.template.sh -> gen_all_multi.sh"
+        info "  gen_all_multirun.template.sh -> gen_all_multirun.sh"
     else
         warn "Template not found: $template"
     fi
@@ -499,7 +499,7 @@ print_summary() {
     echo "  FFLAGS:          $FFLAGS"
     echo "  BIN_DIR:         $BIN_DIR"
     echo "  TMP_DIR:         $TMP_DIR"
-    echo "  MULTI_DIR:       $MULTI_DIR"
+    echo "  MULTIRUN_DIR:    $MULTIRUN_DIR"
     if [ "$DO_DEBUG" -eq 1 ]; then
         echo "  MODE:            debug"
     else

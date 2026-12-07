@@ -4,7 +4,7 @@ C-------------------------------------------------------------------------
 C                   Main program
 C-------------------------------------------------------------------------
 C
-        PROGRAM MULTI_POSVEL
+        PROGRAM MULTIRUN_POSVEL
 
         include 'swift.inc'
 
@@ -247,4 +247,4 @@ c        WRITE(*,*) ' C1,C2,C3 ',C1,C2,C3
         END subroutine
 c-------------------------------------------------------------------------
 
-      end program multi_posvel
+      end program multirun_posvel

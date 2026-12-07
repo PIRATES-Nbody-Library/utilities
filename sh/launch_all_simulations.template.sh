@@ -1,6 +1,6 @@
 #!/bin/sh
 # launch_all_simulations.template.sh -- Template for launching sub-simulations.
-# Processed by gen_all_multi.sh.
+# Processed by gen_all_multirun.sh.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR" || exit 1

@@ -3,7 +3,7 @@ C-------------------------------------------------------------------------
 C                   Main program
 C-------------------------------------------------------------------------
 C
-        PROGRAM GEN_MULTI_REPRISE
+        PROGRAM GEN_MULTIRUN_REPRISE
 
         include 'swift.inc'
 
@@ -55,11 +55,11 @@ c ........entree des parametres
            WRITE(31,'(a)')'#SBATCH --time=__SBATCH_TIME__'
            WRITE(31,'(a)')' '
            WRITE(31,'(a)')'__SWIFT_DIR__/main'
-     &     //'/swift_rmvs3 < __MULTI_DIR__/simu_'
+     &     //'/swift_rmvs3 < __MULTIRUN_DIR__/simu_'
      &     //TRIM(SIMUNAME)//'/'//TRIM(MVSFILE)
            CLOSE(31)
            CALL SYSTEM('chmod ogu+x '//TRIM(GOFILE))
 
             END DO
 
-        end program gen_multi_reprise
+        end program gen_multirun_reprise
