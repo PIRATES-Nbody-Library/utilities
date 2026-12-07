@@ -97,7 +97,7 @@ c     Opening file to write instructions for extraction
 
         MEXTRFILE='mextract_all_multirun.sh'
         OPEN(51,FILE=MEXTRFILE,STATUS='UNKNOWN')
-        WRITE(51,'(a)')'#! /bin/bash'
+        WRITE(51,'(a)')'#! /bin/sh'
 
 c     Input parameters to create simulation files (reads the gen_all_multirun.sh script
 
@@ -389,7 +389,7 @@ c
                 CLOSE(31)
                 WRITE(GOFILE,6000)CNTFILE
                 OPEN(31,FILE=GOFILE,STATUS='UNKNOWN')
-                WRITE(31,'(a)')'#!/bin/bash'
+                WRITE(31,'(a)')'#!/bin/sh'
                 WRITE(31,'(a)')' '
                 WRITE(31,'(a)')'__SWIFT_DIR__/main'
      &          //'/swift_rmvs3_multirun < __MULTIRUN_DIR__/'
