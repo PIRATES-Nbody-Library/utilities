@@ -250,7 +250,13 @@ c        print*,seed
         WRITE(51,'(a)')'simname="'//TRIM(GNAME)//'"'
         WRITE(PARFILE,2202)SNGL(TSTOP)
         WRITE(51,'(a)')TRIM(PARFILE)
-        WRITE(51,'(a)')'__BIN_DIR__/mbodies_multirun <<!'
+        WRITE(PARFILE,2203)SNGL(T0)
+        WRITE(51,'(a)')'tdeb="'//TRIM(PARFILE)//'"'
+        WRITE(PARFILE,2203)SNGL(0.1d0*TSTOP)
+        WRITE(51,'(a)')'dtsnap="'//TRIM(PARFILE)//'"'
+        WRITE(51,'(a)')'bindir="'//'__BIN_DIR__"'
+        WRITE(51,'(a)')'simdir="'//TRIM(DIRSIM)//'"'
+        WRITE(51,'(a)')'"${bindir}/mbodies_multirun" <<!'
 
         IPAR = INDEX(INPARFILE,'.')
         CNTFILE = 0
@@ -412,51 +418,44 @@ c
 
         WRITE(51,2201)CNTFILE
         DO I=1,CNTFILE
-          WRITE(PARFILE,2001)TRIM(DIRSIM),INPARFILE(1:IPAR-1),I
+          WRITE(PARFILE,2001)'${simdir}',INPARFILE(1:IPAR-1),I
           WRITE(51,'(a)')TRIM(PARFILE)
         END DO
-        WRITE(PARFILE,2203)SNGL(T0)
-        WRITE(51,'(a)')TRIM(PARFILE)
-        WRITE(PARFILE,2203)SNGL(0.1d0*TSTOP)
+        WRITE(51,'(a)')'${tdeb}'
         WRITE(51,'(a)')'${tfin}'
-        WRITE(51,'(a)')TRIM(PARFILE)
-        WRITE(51,'(a)')TRIM(DIRSIM)//'/'//TRIM(INPLFILE)
-        WRITE(51,'(a)')TRIM(DIRSIM)//'/extraction/mextract.dat'
+        WRITE(51,'(a)')'${dtsnap}'
+        WRITE(51,'(a)')'${simdir}/'//TRIM(INPLFILE)
+        WRITE(51,'(a)')'${simdir}/extraction/mextract.dat'
         DO I=1,CNTFILE
-          WRITE(TPFILE,2001)TRIM(DIRSIM),INTPFILE(1:IPOINT-1),I
+          WRITE(TPFILE,2001)'${simdir}',INTPFILE(1:IPOINT-1),I
           WRITE(51,'(a)')TRIM(TPFILE)
         END DO
         WRITE(51,'(a)')'!'
-        WRITE(51,'(a)')'__BIN_DIR__'
-     &   //'/mbodies_comet_multirun << !'
-        WRITE(51,'(a)')TRIM(DIRSIM)//'/'//'extraction/cometfile.dat'
+        WRITE(51,'(a)')'"${bindir}/mbodies_comet_multirun" <<!'
+        WRITE(51,'(a)')'${simdir}/extraction/cometfile.dat'
         WRITE(51,2203)peri_comet
         WRITE(51,2201)CNTFILE
         DO I=1,CNTFILE
-          WRITE(PARFILE,2001)TRIM(DIRSIM),INPARFILE(1:IPAR-1),I
+          WRITE(PARFILE,2001)'${simdir}',INPARFILE(1:IPAR-1),I
           WRITE(51,'(a)')TRIM(PARFILE)
         END DO
-        WRITE(PARFILE,2203)SNGL(T0)
-        WRITE(51,'(a)')TRIM(PARFILE)
-        WRITE(PARFILE,2203)SNGL(0.1d0*TSTOP)
+        WRITE(51,'(a)')'${tdeb}'
         WRITE(51,'(a)')'${tfin}'
-        WRITE(51,'(a)')TRIM(PARFILE)
-        WRITE(51,'(a)')TRIM(DIRSIM)//'/'//TRIM(INPLFILE)
+        WRITE(51,'(a)')'${dtsnap}'
+        WRITE(51,'(a)')'${simdir}/'//TRIM(INPLFILE)
         DO I=1,CNTFILE
-          WRITE(TPFILE,2001)TRIM(DIRSIM),INTPFILE(1:IPOINT-1),I
+          WRITE(TPFILE,2001)'${simdir}',INTPFILE(1:IPOINT-1),I
           WRITE(51,'(a)')TRIM(TPFILE)
         END DO
         WRITE(51,'(a)')'!'
-        WRITE(51,'(a)')'__BIN_DIR__/followbodies <<!'
-        WRITE(51,'(a)')TRIM(DIRSIM)//'/extraction/followbodies.dat'
+        WRITE(51,'(a)')'"${bindir}/followbodies" <<!'
+        WRITE(51,'(a)')'${simdir}/extraction/followbodies.dat'
         I=1
-        WRITE(PARFILE,2001)TRIM(DIRSIM),INPARFILE(1:IPAR-1),I
+        WRITE(PARFILE,2001)'${simdir}',INPARFILE(1:IPAR-1),I
         WRITE(51,'(a)')TRIM(PARFILE)
         WRITE(51,'(a)')'${tfin}'
         WRITE(51,'(a)')'1'
-        WRITE(51,'(a)')TRIM(DIRSIM)//'/'//TRIM(INPLFILE)
-        WRITE(51,'(a)')'!'
-        WRITE(51,'(a)')'exit'
+        WRITE(51,'(a)')'${simdir}/'//TRIM(INPLFILE)
         WRITE(51,'(a)')'!'
         CLOSE(51)
         CALL SYSTEM('chmod ogu+x '//TRIM(MEXTRFILE))
