@@ -51,7 +51,7 @@ C
         REAL*8 SUMX,SUMY,SUMZ,SUMVX,SUMVY,SUMVZ,ETAL,j2rp2,j4rp4
 
         CHARACTER*256 OUTFILE(NSMAX),INPARFILE,INPLFILE,INTPFILE(NSMAX),
-     &           FOPENSTAT,DIRO(NSMAX),DIRS,GNAME(NSMAX),DEV,EXTRFILE
+     &           FOPENSTAT,DIRO(NSMAX),DIRS,GNAME(NSMAX),EXTRFILE
 
         NPO=200
         print*,' '
@@ -95,11 +95,10 @@ C
 
         WRITE(*,*) ' '
         WRITE(*,*) 'Enter name of extract file: '
-        READ(*,'(A)') DEV
-c        READ(*,'(A)') EXTRFILE
+        READ(*,'(A)') EXTRFILE
+        PRINT*, EXTRFILE
 c        IU = 20
 c        DR = 180.0/PI
-c        DEV=TRIM(DIRO(1))//'/'//TRIM(EXTRFILE)//'.dat'
 
         IF (BTEST(IFLGCHK,0)) THEN
            WRITE(*,*) ' Reading INTEGER*2 binary files '
@@ -371,21 +370,11 @@ c        print*,oloc(1:nbod0,1:nbod0)
         END DO
         print*,siz,isnaptot
 
-        open(21,file=dev,status='unknown')
+        open(21,file=extrfile,status='unknown')
         write(21,*)siz,11,1
         write(21,*)data4
         close(21)
         deallocate(data4)
-
-
-
-
-c        CALL IMWRITE(DEV,
-c     &             DATA4,SIZ,BINR,RMAXBIN,DBLE(NBOD),11,0.,0.,0.,
-c     &             1,0.,0.,0.,SNGL(-10000.),SNGL(0.001),
-c     &             0.,0.,0.,ERROR)
-c        DEALLOCATE(DATA4)
-c        END
 
 C
 C--------------------------------------------------------------------
