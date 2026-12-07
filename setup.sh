@@ -1,31 +1,132 @@
 #!/bin/sh
 #
 # setup.sh — Configuration and build script for PIRATES utilities
-# Generate Fortran source, shell scripts, and makefile from templates
-# with paths and compiler options, then optionally build executables.
 #
 # Usage:
 #   ./setup.sh [options]
 #
+# Description:
+#   Generate Fortran sources, shell scripts and the build script from
+#   templates by substituting paths, compiler settings and SBATCH
+#   parameters, then optionally build the executables.
+#
+#   Steps, in this order:
+#     1. Detect the operating system (linux, macos, unknown).
+#     2. If --clean is given: remove generated files and exit.
+#     3. Select and check the Fortran compiler, print its version.
+#     4. Select compiler flags (production, --debug or --fflags).
+#     5. Resolve and check directories (see "Directories").
+#     6. Generate fortran/NAME.f from every fortran/NAME.template.f.
+#     7. Generate sh/gen_all_multirun.sh from its template.
+#     8. Back up fortran/@make_utilities, then regenerate it.
+#     9. If --build is given: compile (see --build).
+#    10. Print a configuration summary.
+#
+#   Options may be given in any order. If an option with a value is
+#   repeated, the last one wins. An empty value (e.g. --bin-dir=)
+#   selects the default, except for the --sbatch-* options. An
+#   unknown option prints this help and exits with status 1.
+#
 # Options:
-#   --compiler=COMPILER        Fortran compiler (default: auto-detect)
-#   --fflags=FLAGS             Compiler flags
-#   --swift-dir=PATH           Path to swift_pirates/
-#                              (default: ../Nbody_simulation_suite/swift_pirates)
-#   --bin-dir=PATH             Executables directory (default: ./bin)
-#   --tmp-dir=PATH             Temporary/dump dir (default: ./workspace/TMP)
-#   --multirun-dir=PATH        Multirun-sim dir (default: ./workspace/multirun)
-#   --sbatch-account=NAME      SBATCH account (default: myaccount)
-#   --sbatch-email=EMAIL       SBATCH email (default: user@example.com)
-#   --sbatch-partition=NAME    SBATCH partition (default: standard)
-#   --sbatch-time=TIME         SBATCH time limit (default: 240:00:00)
-#   --sbatch-mem=MEM           SBATCH memory (default: 1gb)
-#   --debug                    Enable debug flags
-#   --build                    Build all utilities
-#   --build=FILE               Build single file (name without .f)
-#   --no-workspace             Skip workspace directory creation
-#   --clean                    Remove generated .f files, executables, .o files
-#   --help                     Show this help message
+#   --compiler=COMPILER    Fortran compiler (command name or path).
+#                          Must be found by 'command -v' and accept
+#                          '--version'. Default: the first working
+#                          one of gfortran, ifort, ifx.
+#   --fflags=FLAGS         Compiler flags. Replaces the default flags
+#                          completely, including those of --debug.
+#   --swift-dir=PATH       Path to swift_pirates/. Must exist and
+#                          contain swift.inc, io/io.inc and libswift.a
+#                          (default: ../Nbody_simulation_suite/
+#                          swift_pirates, relative to this script).
+#   --bin-dir=PATH         Executables directory, created if missing
+#                          (default: ./bin)
+#   --tmp-dir=PATH         Temporary/dump dir (default: ./workspace/TMP)
+#   --multirun-dir=PATH    Multirun simulation dir
+#                          (default: ./workspace/multirun)
+#   --sbatch-account=NAME  SBATCH account (default: myaccount)
+#   --sbatch-email=EMAIL   SBATCH e-mail (default: user@example.com)
+#   --sbatch-partition=NAME
+#                          SBATCH partition (default: standard)
+#   --sbatch-time=TIME     SBATCH time limit (default: 240:00:00)
+#   --sbatch-mem=MEM       SBATCH memory (default: 1gb)
+#   --debug                Use debug instead of production flags
+#                          (no effect if --fflags is given).
+#   --build                Generate files, then build all utilities
+#                          by running fortran/@make_utilities.
+#   --build=NAME           Generate files, then compile only
+#                          fortran/NAME.f (NAME without .f) directly,
+#                          bypassing @make_utilities, to BIN_DIR/NAME,
+#                          linked against libswift.a. A later plain
+#                          --build does not reset NAME.
+#   --no-workspace         Do not create the TMP and multirun dirs.
+#                          Their paths are still substituted into the
+#                          templates, as given (not made absolute).
+#   --clean                Remove generated files (see "Clean") and
+#                          exit. All other valid options are ignored.
+#   --help, -h             Show this help message and exit.
+#
+# Directories:
+#   Default paths are relative to the directory of this script.
+#   Paths given as options are relative to the current directory.
+#   All directories are turned into absolute paths before
+#   substitution, except TMP and multirun with --no-workspace.
+#   Paths and option values must not contain '|', '&', '\' or
+#   newlines, because they are used in sed replacements.
+#
+# Default compiler flags:
+#   gfortran    -O3 -frecursive -ffixed-line-length-none
+#   ifort, ifx  -O3 -recursive -extend-source
+#   other       -O3
+#   With --debug:
+#   gfortran    -O0 -g -frecursive -ffixed-line-length-none
+#               -fbacktrace -ffpe-trap=zero,overflow,invalid
+#               -fcheck=all -Wall
+#   ifort, ifx  -O0 -g -recursive -extend-source -traceback -fpe0
+#               -check all -warn all
+#   other       -O0 -g
+#
+# Template placeholders:
+#   fortran/*.template.f:
+#     __SWIFT_DIR__ __BIN_DIR__ __TMP_DIR__ __MULTIRUN_DIR__
+#     __SBATCH_ACCOUNT__ __SBATCH_EMAIL__ __SBATCH_PARTITION__
+#     __SBATCH_TIME__ __SBATCH_MEM__
+#   sh/gen_all_multirun.template.sh:
+#     __BIN_DIR__ __TMP_DIR__ __MULTIRUN_DIR__
+#   fortran/@make_utilities.template:
+#     __SWIFT_DIR__ __FORTRAN__ __FFLAGS__ __BIN_DIR__
+#     Its template comment line is replaced by
+#     "# Generated by setup.sh on DATE".
+#
+# Generated files:
+#   fortran/NAME.f             from fortran/NAME.template.f
+#   sh/gen_all_multirun.sh     from its template (executable)
+#   fortran/@make_utilities    from its template (executable)
+#   fortran/@make_utilities.backup.YYYYmmdd_HHMMSS
+#                              copy of the previous @make_utilities,
+#                              made on every run
+#   BIN_DIR, TMP_DIR, MULTIRUN_DIR
+#                              created if missing
+#
+# Clean (--clean) removes:
+#   fortran/gen_all_multirun.f, fortran/gen_multirun_reprise.f,
+#   all *.o below fortran/, fortran/@make_utilities,
+#   sh/gen_all_multirun.sh, ./bin/ (default location only, not a
+#   custom --bin-dir), and *.dSYM directories (macOS debug symbols)
+#   below the script directory.
+#   It keeps @make_utilities backups and workspace/.
+#
+# Requirements:
+#   POSIX sh, sed, awk, find, uname, date; a Fortran compiler; a
+#   built swift_pirates (libswift.a).
+#
+# Examples:
+#   ./setup.sh                           # Auto-detect, generate files
+#   ./setup.sh --compiler=gfortran       # Use gfortran
+#   ./setup.sh --build                   # Generate files, build all
+#   ./setup.sh --build=gen_all_multirun  # Build single utility
+#   ./setup.sh --debug --build           # Debug build
+#   ./setup.sh --clean                   # Remove generated files
+#   ./setup.sh --no-workspace            # Skip workspace creation
 #
 
 # ============================================================
@@ -54,16 +155,9 @@ OS=""
 # Parse command-line arguments
 # ============================================================
 print_help() {
-    sed -n '/^# Usage:/,/^#$/p' "$0" | sed 's/^# \{0,1\}//'
-    echo ""
-    echo "Examples:"
-    echo "  ./setup.sh                              # Auto-detect, generate files"
-    echo "  ./setup.sh --compiler=gfortran          # Use gfortran"
-    echo "  ./setup.sh --build                      # Generate files and build all"
-    echo "  ./setup.sh --build=gen_all_multirun     # Build single utility"
-    echo "  ./setup.sh --debug --build              # Debug build"
-    echo "  ./setup.sh --clean                      # Remove generated files"
-    echo "  ./setup.sh --no-workspace               # Skip workspace creation"
+    awk '!/^#/           { exit }
+         /^# Usage:/     { p = 1 }
+         p               { sub(/^# ?/, ""); print }' "$0"
 }
 
 for arg in "$@"; do
