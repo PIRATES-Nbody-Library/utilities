@@ -97,8 +97,8 @@ C
         WRITE(*,*) 'Enter name of extract file: '
         READ(*,'(A)') EXTRFILE
         PRINT*, EXTRFILE
-c        IU = 20
-c        DR = 180.0/PI
+        IU = 20
+        DR = 180.0/PI
 
         IF (BTEST(IFLGCHK,0)) THEN
            WRITE(*,*) ' Reading INTEGER*2 binary files '
