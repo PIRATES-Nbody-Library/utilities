@@ -32,7 +32,6 @@ RMAX="1000."
 RMAXU="-1."
 QMIN="-1."
 LCLOSE="F"
-FOPENSTAT="new"
 # =============================================================================
 
 # =============================================================================
@@ -75,6 +74,10 @@ fi
 
 # =============================================================================
 # Generate paramsmultirun.in directly in simulation directory.
+# Only gen_all_multirun reads this master file. Its last line must be a
+# valid status flag (io_init_param_multirun checks it). The generated
+# per-run files paramsmultirun_NN.in always contain 'append'; the shell
+# scripts protect existing output from being overwritten.
 # =============================================================================
 cat > "${SIMU_DIR}/paramsmultirun.in" <<PARAMS
 ${T0} ${TSTOP} ${DT}
@@ -84,7 +87,7 @@ ${RMIN}  ${RMAX} ${RMAXU} ${QMIN} ${LCLOSE}
 ${TMP_DIR}
 run_${SIMU_NAME}
 bin_${SIMU_NAME}
-${FOPENSTAT}
+append
 PARAMS
 
 # =============================================================================
