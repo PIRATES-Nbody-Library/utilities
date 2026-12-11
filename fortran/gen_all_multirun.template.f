@@ -31,15 +31,18 @@ C
         REAL*8 XHT(NTPMAX),YHT(NTPMAX),ZHT(NTPMAX),
      &         VXHT(NTPMAX),VYHT(NTPMAX),VZHT(NTPMAX),
      &         BETAHT(NTPMAX),BETAMIN,BETAMAX,GME,
-     &         GM,A(10*NTPMAX),E,INC,CAPOM,OMEGA,CAPM,AMIN,AMAX,DA,
+     &         GM,E,INC,CAPOM,OMEGA,CAPM,AMIN,AMAX,DA,
      &         RSTAT(NTPMAX,NSTATR),MSUN,RMIN,RMAX,RMIN25,RMAX25,
      &         CIMAX,IMAX,DE,EMAX,EMIN,WIMPMFP(NTPMAX),rand,
      &         peri_comet
         REAL*4 SEED
 
         INTEGER*4 ISTAT(NTPMAX,NSTAT),IPOINT,IPAR,NBIN
-        INTEGER*4 IT(10*NTPMAX),MT(10*NTPMAX),IFILE
+        INTEGER*4 IFILE
         INTEGER*4 NTP,NTPFIRST,I,J,K,ISEED,LLM,IND,NTPT,CNTFILE,NTPFILE
+        INTEGER*4, PARAMETER :: NFILEMAX = 999 ! I3.3 file-name limit
+        REAL*8, ALLOCATABLE :: A(:)
+        INTEGER*4, ALLOCATABLE :: IT(:),MT(:)
         LOGICAL OK,WIMPS,OKC
         CHARACTER*256 INTPFILE,TPFILE,INPARFILE,PARFILE,OUTFILE
         CHARACTER*256 DIRO,DIRS,GNAME,FOPENSTAT,GOFILE,MVSFILE
@@ -83,12 +86,14 @@ C
         INTEGER*4 NNN1,NNN2
 
 c Setting up used writing formats
+c I3.3 limits the number of sub-runs to NFILEMAX = 999. Change NFILEMAX
+c together with the field width of the formats below.
 
-2000    FORMAT((a),'_',I2.2,'.in')
-4000    FORMAT((a),'/',(a),'_',I2.2)
-5000    FORMAT('mvs_',I2.2,'.in')
-6000    FORMAT('go_rmvs3_multirun_',I2.2,'.sh')
-2001    FORMAT((a),'/',(a),'_',I2.2,'.in')
+2000    FORMAT((a),'_',I3.3,'.in')
+4000    FORMAT((a),'/',(a),'_',I3.3)
+5000    FORMAT('mvs_',I3.3,'.in')
+6000    FORMAT('go_rmvs3_multirun_',I3.3,'.sh')
+2001    FORMAT((a),'/',(a),'_',I3.3,'.in')
 2201    FORMAT(I0)
 2202    FORMAT('tfin="',F0.2,'"')
 2203    FORMAT(F0.2)
@@ -270,6 +275,8 @@ c          print*,ntp
           OKC = (NTP.NE.0)
           IF (OKC) THEN
             print*,ntp
+            IF (ALLOCATED(A)) DEALLOCATE(A,IT,MT)
+            ALLOCATE(A(NTP),IT(NTP),MT(NTP))
             WRITE(*,*) ' Input number of tp of first file '
             READ(*,*) NTPFIRST
             print*,ntpfirst
@@ -327,6 +334,13 @@ c              INC = 2.0D-2
               CAPOM = TWOPI*rand
               call random_number(rand)
               J = NTPT+1
+              IF (J.GT.NTPMAX) THEN
+                WRITE(*,*) ' ERROR: more than NTPMAX =',NTPMAX,
+     &                     ' particles in one sub-run.'
+                WRITE(*,*) ' Reduce NTPFIRST or increase NTPMAX',
+     &                     ' in swift.inc and rebuild.'
+                STOP 1
+              END IF
               call random_number(rand)
 c classical distrib
               E = RMIN25 + (RMAX25-RMIN25)*RAND
@@ -373,7 +387,13 @@ c
               END IF
               IF (OK) THEN
                 CNTFILE = CNTFILE+1
-                IF (CNTFILE.GT.99) STOP
+                IF (CNTFILE.GT.NFILEMAX) THEN
+                  WRITE(*,*) ' ERROR: more than ',NFILEMAX,
+     &                       ' sub-runs required.'
+                  WRITE(*,*) ' Increase NTPFIRST or reduce the',
+     &                       ' number of particles.'
+                  STOP 1
+                END IF
                 IFILE = IFILE+1
                 WRITE(TPFILE,2000)INTPFILE(1:IPOINT-1),CNTFILE
                 CALL IO_DUMP_TP(TPFILE,NTPT,XHT,YHT,ZHT,
@@ -415,6 +435,7 @@ c
           endif
         enddo
         CLOSE(12)
+        IF (ALLOCATED(A)) DEALLOCATE(A,IT,MT)
 
         WRITE(51,2201)CNTFILE
         DO I=1,CNTFILE

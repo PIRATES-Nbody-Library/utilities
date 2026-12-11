@@ -92,6 +92,20 @@ utilities/
 Run `./setup.sh --help` for all options including SBATCH parameters
 for HPC job submission and custom directory paths.
 
+## Limits
+
+- At most 999 sub-runs per simulation, because sub-run files are numbered with
+  three digits (`_001` … `_999`). If more would be needed, `gen_all_multirun`
+  stops with an error. Increase the number of particles in the first file
+  (`NTPFIRST`) or reduce the total number of particles.
+- At most `NTPMAX` test particles per sub-run. `NTPMAX` is set in
+  `swift_pirates/swift.inc` and is currently 1001. If that is not enough,
+  increase it there, rebuild the suite, and then rebuild the utilities
+  (`./setup.sh --build`).
+- The extraction programs (`mbodies_multirun`, `mbodies_comet_multirun`) open
+  all binary files at the same time. The open-file limit (`ulimit -n`) must be
+  larger than the number of sub-runs plus about 10.
+
 ## Status
 
 This repository is in early development.
