@@ -6,6 +6,10 @@
 #
 # Options:
 #   --launch    Automatically execute the generated launch script.
+#
+# If gen_all_multirun fails (e.g. more than 999 sub-runs or more than
+# NTPMAX particles per sub-run), no launch script is written and the
+# simulation folder is removed again, if this run created it.
 
 # =============================================================================
 # Edit: Simulation name (gets put in paramsmultirun and handed to
@@ -34,21 +38,11 @@ QMIN="-1."
 LCLOSE="F"
 # =============================================================================
 
-# =============================================================================
-# Directory containing this script (and the launch template).
-# =============================================================================
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-LAUNCH_TEMPLATE="${SCRIPT_DIR}/launch_all_simulations.template.sh"
+info()  { echo "[INFO]  $*"; }
+error() { echo "[ERROR] $*" >&2; exit 1; }
 
 # =============================================================================
-# Create simulation directory.
-# =============================================================================
-SIMU_DIR="${MULTIRUN_DIR}/simu_${SIMU_NAME}"
-mkdir -p "$SIMU_DIR"
-mkdir -p "${SIMU_DIR}/extraction"
-
-# =============================================================================
-# Parse arguments
+# Parse arguments (before anything is created)
 # =============================================================================
 DO_LAUNCH=0
 for arg in "$@"; do
@@ -57,7 +51,7 @@ for arg in "$@"; do
             DO_LAUNCH=1
             ;;
         *)
-            echo "ERROR: Unknown option: $arg" >&2
+            echo "[ERROR] Unknown option: $arg" >&2
             echo "Usage: $0 [--launch]" >&2
             exit 1
             ;;
@@ -65,21 +59,43 @@ for arg in "$@"; do
 done
 
 # =============================================================================
-# Validate launch template
+# Directory containing this script (and the launch template).
 # =============================================================================
-if [ ! -f "$LAUNCH_TEMPLATE" ]; then
-    echo "[ERROR] Launch template not found: $LAUNCH_TEMPLATE" >&2
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)" || error "Cannot find script dir"
+LAUNCH_TEMPLATE="${SCRIPT_DIR}/launch_all_simulations.template.sh"
+
+[ -f "$LAUNCH_TEMPLATE" ] || error "Launch template not found: $LAUNCH_TEMPLATE"
+
+# =============================================================================
+# Create simulation directory. Remember whether this run created it:
+# only then is it removed if gen_all_multirun fails.
+# =============================================================================
+SIMU_DIR="${MULTIRUN_DIR}/simu_${SIMU_NAME}"
+CREATED=0
+[ -d "$SIMU_DIR" ] || CREATED=1
+mkdir -p "${SIMU_DIR}/extraction" || error "Cannot create $SIMU_DIR"
+# Absolute path: the cleanup below runs from /.
+SIMU_DIR="$(cd "$SIMU_DIR" && pwd)" || error "Cannot cd to $SIMU_DIR"
+
+fail() {
+    echo "[ERROR] $*" >&2
+    if [ "$CREATED" -eq 1 ]; then
+        cd / && rm -rf -- "$SIMU_DIR"
+        echo "[ERROR] Removed incomplete simulation folder: $SIMU_DIR" >&2
+    else
+        echo "[ERROR] $SIMU_DIR existed before and was not removed;" >&2
+        echo "        it may now contain incomplete files." >&2
+    fi
     exit 1
-fi
+}
 
 # =============================================================================
 # Generate paramsmultirun.in directly in simulation directory.
 # Only gen_all_multirun reads this master file. Its last line must be a
 # valid status flag (io_init_param_multirun checks it). The generated
-# per-run files paramsmultirun_NN.in always contain 'append'; the shell
-# scripts protect existing output from being overwritten.
+# per-run files paramsmultirun_NNN.in always contain 'append'.
 # =============================================================================
-cat > "${SIMU_DIR}/paramsmultirun.in" <<PARAMS
+cat > "${SIMU_DIR}/paramsmultirun.in" <<PARAMS || fail "Cannot write paramsmultirun.in"
 ${T0} ${TSTOP} ${DT}
 ${DTOUT} ${DTDUMP}
 ${LFLAGS}
@@ -93,12 +109,12 @@ PARAMS
 # =============================================================================
 # Move into simulation directory to run from there.
 # =============================================================================
-cd "$SIMU_DIR" || exit 1
+cd "$SIMU_DIR" || fail "Cannot cd to $SIMU_DIR"
 
 # =============================================================================
 # Edit Simulation parameters (directly piped to gen_all_multirun)
 # =============================================================================
-${BIN_DIR}/gen_all_multirun <<!
+"${BIN_DIR}/gen_all_multirun" <<!
 1   !   AU & Years
 0   !   Invariable plane
 0   !   No planet radii
@@ -119,6 +135,9 @@ paramsmultirun.in
 2.4 2.6 !Amin & Amax
 0
 !
+status=$?
+[ "$status" -eq 0 ] || \
+    fail "gen_all_multirun failed (exit status $status), see messages above."
 
 # =============================================================================
 # Generate launch script from template
@@ -128,16 +147,16 @@ LAUNCH_SCRIPT="${SIMU_DIR}/launch_all_simulations.sh"
 sed \
     -e "2s|.*|# launch_all_simulations.sh for simu_${SIMU_NAME}|" \
     -e "3s|.*|# Generated by gen_all_multirun.sh on $(date)|" \
-    "$LAUNCH_TEMPLATE" > "$LAUNCH_SCRIPT"
+    "$LAUNCH_TEMPLATE" > "$LAUNCH_SCRIPT" || fail "Cannot write $LAUNCH_SCRIPT"
 
 chmod +x "$LAUNCH_SCRIPT"
 echo ""
-echo "[INFO] Created: $LAUNCH_SCRIPT"
+info "Created: $LAUNCH_SCRIPT"
 
 # =============================================================================
 # Optionally launch
 # =============================================================================
 if [ "$DO_LAUNCH" -eq 1 ]; then
-    echo "[INFO] Launching all simulations..."
+    info "Launching all simulations..."
     "$LAUNCH_SCRIPT"
 fi

@@ -41,6 +41,7 @@ C
         INTEGER*4 IFILE
         INTEGER*4 NTP,NTPFIRST,I,J,K,ISEED,LLM,IND,NTPT,CNTFILE,NTPFILE
         INTEGER*4, PARAMETER :: NFILEMAX = 999 ! I3.3 file-name limit
+        INTEGER*4 NTPTOT                       ! particles, all grids
         REAL*8, ALLOCATABLE :: A(:)
         INTEGER*4, ALLOCATABLE :: IT(:),MT(:)
         LOGICAL OK,WIMPS,OKC
@@ -265,6 +266,7 @@ c        print*,seed
 
         IPAR = INDEX(INPARFILE,'.')
         CNTFILE = 0
+        NTPTOT = 0
         CPUTIME = 0.d0
         NTPT = 0
 
@@ -275,6 +277,7 @@ c          print*,ntp
           OKC = (NTP.NE.0)
           IF (OKC) THEN
             print*,ntp
+            NTPTOT = NTPTOT+NTP
             IF (ALLOCATED(A)) DEALLOCATE(A,IT,MT)
             ALLOCATE(A(NTP),IT(NTP),MT(NTP))
             WRITE(*,*) ' Input number of tp of first file '
@@ -436,6 +439,15 @@ c
         enddo
         CLOSE(12)
         IF (ALLOCATED(A)) DEALLOCATE(A,IT,MT)
+
+c     No sub-run completed: NTPFIRST < 1 or larger than the total
+c     number of particles (the first file never filled up).
+        IF (CNTFILE.EQ.0) THEN
+          WRITE(*,*) ' ERROR: no sub-run written. NTPFIRST =',NTPFIRST,
+     &               ' must be between 1 and the total number of',
+     &               ' particles =',NTPTOT
+          STOP 1
+        END IF
 
         WRITE(51,2201)CNTFILE
         DO I=1,CNTFILE

@@ -102,6 +102,8 @@ for HPC job submission and custom directory paths.
   `swift_pirates/swift.inc` and is currently 1001. If that is not enough,
   increase it there, rebuild the suite, and then rebuild the utilities
   (`./setup.sh --build`).
+- `NTPFIRST` must be between 1 and the total number of particles; otherwise
+  `gen_all_multirun` stops with an error.
 - The extraction programs (`mbodies_multirun`, `mbodies_comet_multirun`) open
   all binary files at the same time. The open-file limit (`ulimit -n`) must be
   larger than the number of sub-runs plus about 10.
