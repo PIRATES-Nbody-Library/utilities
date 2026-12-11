@@ -38,13 +38,16 @@ C
         REAL*8 ORMOY,RHO
 
         CHARACTER*256 OUTFILE,INPARFILE,INPLFILE,FOPENSTAT,
-     &               DIRO,DIRS,GNAME,FOLLOWBODIES_OUTPUT
+     &               DIRO,DIRS,GNAME,FOLLOWBODIES_OUTPUT,COUNTFILE
 
         COLL=.FALSE.
 
         WRITE(*,*) 'Enter name of outfile:'
         READ(*,'(A)') FOLLOWBODIES_OUTPUT
               PRINT*,FOLLOWBODIES_OUTPUT
+        WRITE(*,*) 'Enter name of particle-count file:'
+        READ(*,'(A)') COUNTFILE
+        PRINT*,TRIM(COUNTFILE)
 
         WRITE(*,*) 'Enter name of parameter data file : '
         READ(*,'(a)') inparfile
@@ -109,7 +112,7 @@ C---------------------------------------------------------------------
 
         OPEN(UNIT=IU, FILE=TRIM(DIRO)//'/'//OUTFILE,
      &                    STATUS='OLD',FORM='UNFORMATTED')
-        open(unit=10,file='toto.dat',status='UNKNOWN')
+        open(unit=10,file=COUNTFILE,status='UNKNOWN')
         IREAD = 0
         MAIN_LOOP: DO WHILE (T.LT.TSTOP)
           IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 i set = Integer*2

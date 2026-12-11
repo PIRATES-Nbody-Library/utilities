@@ -483,6 +483,7 @@ c     number of particles (the first file never filled up).
         WRITE(51,'(a)')'!'
         WRITE(51,'(a)')'"${bindir}/followbodies" <<!'
         WRITE(51,'(a)')'${simdir}/extraction/followbodies.dat'
+        WRITE(51,'(a)')'toto.dat'
         I=1
         WRITE(PARFILE,2001)'${simdir}',INPARFILE(1:IPAR-1),I
         WRITE(51,'(a)')TRIM(PARFILE)

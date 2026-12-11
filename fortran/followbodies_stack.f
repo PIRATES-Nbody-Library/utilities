@@ -39,9 +39,12 @@ C
         REAL*8 ELH,ELK,ELP,ELQ,Z0,ALPHEVAP,REVAP,RADMIN,ORMOY,RHO
 
         CHARACTER*256 OUTFILE,INPARFILE,INPLFILE,INTPFILE,FOPENSTAT,
-     &               DIRO,DIRS,GNAME,DEV
+     &               DIRO,DIRS,GNAME,DEV,COUNTFILE
 
         COLL=.FALSE.
+        WRITE(*,*) 'Enter name of particle-count file:'
+        READ(*,'(A)') COUNTFILE
+        PRINT*,TRIM(COUNTFILE)
         WRITE(*,*) 'Enter name of parameter data file : '
         READ(*,'(a)') inparfile
         call io_init_param_multirun(inparfile,t0,tstop,dt,dtout,dtdump,
@@ -93,7 +96,7 @@ c        END IF
 
         OPEN(UNIT=IU, FILE=TRIM(DIRO)//'/'//OUTFILE,
      &                    STATUS='OLD',FORM='UNFORMATTED')
-        open(unit=10,file='toto.dat',status='UNKNOWN')
+        open(unit=10,file=COUNTFILE,status='UNKNOWN')
         IREAD = 0
         MAIN_LOOP: DO WHILE (T.LT.TSTOP)
           IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 i set = Integer*2
