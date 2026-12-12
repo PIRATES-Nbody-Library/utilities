@@ -10,12 +10,13 @@ C
         REAL*8, PARAMETER :: BINR=1.0d0
         REAL*8, PARAMETER :: RMAXBIN=3000.0d0
         INTEGER*4, PARAMETER :: NMAXBIN = NINT(RMAXBIN/BINR)
-        INTEGER*4, PARAMETER :: NSMAX = 20
         INTEGER*4 NBIN(NMAXBIN)
         REAL*4, DIMENSION(:,:), ALLOCATABLE :: DATA4,comet
         integer*4, dimension(:), allocatable :: idtot,idcomet
-        REAL*4, DIMENSION(-NPLMAX:NTPMAX) :: TA,TINC,TE,TR,TEX,TEY,TEZ,
-     &                   TX,TY,TZ,TCAPOM,TOMEGA,TCAPM,TEPX,TEPY,TEPZ
+c       Element arrays: index -NBOD..-1 planets, 1..NTPTOT particles
+        REAL*4, DIMENSION(:), ALLOCATABLE :: TA,TINC,TE,TR,TEX,TEY,TEZ,
+     &                                       TX,TY,TZ,TCAPOM,TOMEGA,
+     &                                       TCAPM,TEPX,TEPY,TEPZ
 
         INTEGER*4 NT,IPL,K,IBIN,ISNAPTOT,NSNAP,IREAD,SIZ,ISNAP
         REAL*8 XJ(NPLMAX),YJ(NPLMAX),ZJ(NPLMAX),MASS(NPLMAX)
@@ -24,7 +25,8 @@ C
         REAL*8 XH(NPLMAX),YH(NPLMAX),ZH(NPLMAX)
         REAL*8 VXB(NPLMAX),VYB(NPLMAX),VZB(NPLMAX)
         REAL*8 XB(NPLMAX),YB(NPLMAX),ZB(NPLMAX)
-        REAL*8 EX(NPLMAX),EY(NPLMAX),EZ(NPLMAX),AINIT(NTPMAX*NSMAX)
+        REAL*8 EX(NPLMAX),EY(NPLMAX),EZ(NPLMAX)
+        REAL*8, ALLOCATABLE :: AINIT(:),ATMP(:)
         REAL*8 EPX(NPLMAX),EPY(NPLMAX),EPZ(NPLMAX)
         REAL*8 MAT(NPLMAX,NPLMAX),UMAT(NPLMAX,NPLMAX)
         real*8 xht(NTPMAX),yht(NTPMAX),zht(NTPMAX)
@@ -37,7 +39,8 @@ C
         REAL*8 DTSNAP,RR,TIM,XT,YT,ZT,VXT,VYT,VZT,TDEB,q
         INTEGER*4 NBOD,NTP,IERR,IFOL,ISTEP,KBIN,OLOCT(NPLMAX,NTPMAX)
         INTEGER*4 IFLGCHK,IU,NLEFT,I,ID,J,ISIZ,ISNAPST,SNAPST,nref
-        INTEGER*4 IO_READ_HDR,IO_READ_LINE,NPO,NBOD0,NTP0(NSMAX)
+        INTEGER*4 IO_READ_HDR,IO_READ_LINE,NPO,NBOD0,NTPTOT,NOLD
+        INTEGER*4, ALLOCATABLE :: NTP0(:)
         INTEGER*4 IO_READ_HDR_R,IO_READ_LINE_R,II,ialpha,NS,NBSIMU
 
         REAL*8 T0,TSTOP,DT,DTOUT,DTDUMP,DR,CX,CY,CZ,MATR(3,3),GM
@@ -50,9 +53,10 @@ C
          REAL*8 ELH,ELK,ELP,ELQ,Z0,ALPHEVAP,REVAP,RADMIN
         REAL*8 SUMX,SUMY,SUMZ,SUMVX,SUMVY,SUMVZ,ETAL,j2rp2,j4rp4
 
-        CHARACTER*256 OUTFILE(NSMAX),INPARFILE,INPLFILE,INTPFILE(NSMAX),
-     &           FOPENSTAT,DIRO(NSMAX),DIRS,GNAME(NSMAX),DEV,EXTRFILE,
-     &	         cometfile
+        CHARACTER*256 INPARFILE,INPLFILE,FOPENSTAT,DIRS,DEV,EXTRFILE,
+     &                cometfile
+        CHARACTER*256, ALLOCATABLE :: OUTFILE(:),INTPFILE(:),DIRO(:),
+     &                                GNAME(:)
 
  99     FORMAT(1X,1D14.6,1X)
  199    format(1X,6(1D14.6,1X))
@@ -72,6 +76,13 @@ C
 
         WRITE(*,*)'Enter number of individual simulations : '
         READ(*,*) NBSIMU
+        IF (NBSIMU.LT.1) THEN
+          WRITE(*,*) ' ERROR: number of simulations must be >= 1'
+          STOP 1
+        END IF
+        ALLOCATE(OUTFILE(NBSIMU),INTPFILE(NBSIMU),DIRO(NBSIMU),
+     &           GNAME(NBSIMU),NTP0(NBSIMU))
+        ALLOCATE(AINIT(0))
         DO I=1,NBSIMU
           WRITE(*,*)'Enter name of parameter data file : ',I
           READ(*,'(a)')inparfile
@@ -84,14 +95,14 @@ C
         READ(*,*)TDEB
         IF (TDEB.GT.TSTOP) THEN
           PRINT*,'Time too large'
-          STOP
+          STOP 1
         END IF
 
         WRITE(*,*) 'Enter final time (estimated) :'
         READ(*,*)TIM
         IF (TIM.GT.TSTOP) THEN
           PRINT*,'Time too large'
-          STOP
+          STOP 1
         END IF
         WRITE(*,*) 'Enter timestep between snapshots :'
         READ(*,*)DTSNAP
@@ -120,7 +131,7 @@ c        DEV=TRIM(DIRO(1))//'/'//TRIM(EXTRFILE)//'.dat'
         ELSE
            WRITE(*,*) ' Error: no binary file format specified '
            WRITE(*,*) '        in param file '
-           STOP
+           STOP 1
         ENDIF
         OLOC=0
         DO J=2,nbod0
@@ -134,18 +145,49 @@ c          print*,ns
           read(*,'(a)') intpfile(ns)
           call io_init_tp(intpfile(ns),ntp0(ns),xht,yht,zht,vxht,vyht,
      &     vzht,istat,rstat)
+          NOLD = SUM(NTP0(1:NS-1))
+          ALLOCATE(ATMP(NOLD+NTP0(NS)))
+          IF (NOLD.GT.0) ATMP(1:NOLD) = AINIT(1:NOLD)
+          CALL MOVE_ALLOC(ATMP,AINIT)
           do i=1,ntp0(ns)
-            j=sum(ntp0(1:ns-1))
             call orbel_xv2aeq(xht(i),yht(i),zht(i),
-     &        vxht(i),vyht(i),vzht(i),mass(1),ialpha,ainit(j+i),e,q)
+     &        vxht(i),vyht(i),vzht(i),mass(1),ialpha,ainit(nold+i),e,q)
           end do
         END DO
 
+        NTPTOT = SUM(NTP0)
+        ALLOCATE(TA(-NPLMAX:NTPTOT),TINC(-NPLMAX:NTPTOT),
+     &           TE(-NPLMAX:NTPTOT),TR(-NPLMAX:NTPTOT),
+     &           TEX(-NPLMAX:NTPTOT),TEY(-NPLMAX:NTPTOT),
+     &           TEZ(-NPLMAX:NTPTOT),TX(-NPLMAX:NTPTOT),
+     &           TY(-NPLMAX:NTPTOT),TZ(-NPLMAX:NTPTOT),
+     &           TCAPOM(-NPLMAX:NTPTOT),TOMEGA(-NPLMAX:NTPTOT),
+     &           TCAPM(-NPLMAX:NTPTOT),TEPX(-NPLMAX:NTPTOT),
+     &           TEPY(-NPLMAX:NTPTOT),TEPZ(-NPLMAX:NTPTOT))
+c       Zero as the former static arrays: TA(-1) and TE(-1) are
+c       written to the output without being set.
+        TA(:) = 0.0
+        TINC(:) = 0.0
+        TE(:) = 0.0
+        TR(:) = 0.0
+        TEX(:) = 0.0
+        TEY(:) = 0.0
+        TEZ(:) = 0.0
+        TX(:) = 0.0
+        TY(:) = 0.0
+        TZ(:) = 0.0
+        TCAPOM(:) = 0.0
+        TOMEGA(:) = 0.0
+        TCAPM(:) = 0.0
+        TEPX(:) = 0.0
+        TEPY(:) = 0.0
+        TEPZ(:) = 0.0
 
 
-        allocate(idtot(NTPMAX))
-        allocate(idcomet(NTPMAX))
-        allocate(comet(NTPMAX*isnaptot,7))
+
+        allocate(idtot(NTPTOT))
+        allocate(idcomet(NTPTOT))
+        allocate(comet(NTPTOT*isnaptot,7))
 
 c        allocate(idcomet(sum(ntp0(1:ns))*isnaptot))
 c        allocate(comet(sum(ntp0(1:ns))*isnaptot,5))
@@ -435,6 +477,9 @@ c print*,'Creating snapshot at T=',SNGL(T),' npts=',NBOD+NTP
         deallocate(idtot)
         deallocate(comet)
         deallocate(idcomet)
+        DEALLOCATE(TA,TINC,TE,TR,TEX,TEY,TEZ,TX,TY,TZ,TCAPOM,TOMEGA,
+     &             TCAPM,TEPX,TEPY,TEPZ)
+        DEALLOCATE(AINIT,NTP0,OUTFILE,INTPFILE,DIRO,GNAME)
 
 
         contains

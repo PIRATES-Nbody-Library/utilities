@@ -31,19 +31,24 @@ C
         REAL*8 XHT(NTPMAX),YHT(NTPMAX),ZHT(NTPMAX),
      &         VXHT(NTPMAX),VYHT(NTPMAX),VZHT(NTPMAX),
      &         BETAHT(NTPMAX),BETAMIN,BETAMAX,GME,
-     &         GM,A(10*NTPMAX),E,INC,CAPOM,OMEGA,CAPM,AMIN,AMAX,DA,
+     &         GM,E,INC,CAPOM,OMEGA,CAPM,AMIN,AMAX,DA,
      &         RSTAT(NTPMAX,NSTATR),MSUN,RMIN,RMAX,RMIN25,RMAX25,
      &         CIMAX,IMAX,DE,EMAX,EMIN,WIMPMFP(NTPMAX),rand,
      &         peri_comet
         REAL*4 SEED
 
         INTEGER*4 ISTAT(NTPMAX,NSTAT),IPOINT,IPAR,NBIN
-        INTEGER*4 IT(10*NTPMAX),MT(10*NTPMAX),IFILE
+        INTEGER*4 IFILE
         INTEGER*4 NTP,NTPFIRST,I,J,K,ISEED,LLM,IND,NTPT,CNTFILE,NTPFILE
+        INTEGER*4, PARAMETER :: NFILEMAX = 999 ! I3.3 file-name limit
+        INTEGER*4 NTPTOT                       ! particles, all grids
+        REAL*8, ALLOCATABLE :: A(:)
+        INTEGER*4, ALLOCATABLE :: IT(:),MT(:)
         LOGICAL OK,WIMPS,OKC
         CHARACTER*256 INTPFILE,TPFILE,INPARFILE,PARFILE,OUTFILE
-        CHARACTER*256 DIRO,DIRS,GNAME,FOPENSTAT,GOFILE,MVSFILE
-        CHARACTER*256 MEXTRFILE,SIMUNAME,DIRSIM
+        CHARACTER*256 DIRO,DIRS,GNAME,FOPENSTAT,MVSFILE,RUNNAME
+        CHARACTER*256 MEXTRFILE,FNAME
+        CHARACTER*1024 SIMUDIR        ! absolute simulation folder
         CHARACTER*1 PR
         real*8 t0,tstop
         real*8 dtout,dtdump
@@ -77,27 +82,24 @@ C
         INTEGER IFLGCHK
         CHARACTER*1 :: REP
         CHARACTER*32 NAME
-        CHARACTER*13 INPLFILE
+        CHARACTER*256 INPLFILE
         CHARACTER*65 FPLANETS
         INTEGER*4 NBOD,IALPHA,IP1,IP2,IUFLG,ICFLG,IRFLG
         INTEGER*4 NNN1,NNN2
 
 c Setting up used writing formats
+c I3.3 limits the number of sub-runs to NFILEMAX = 999. Change NFILEMAX
+c together with the field width of the formats below.
+c All files are written relative to the simulation folder (the working
+c directory): input files in input/, logs in log/.
 
-2000    FORMAT((a),'_',I2.2,'.in')
-4000    FORMAT((a),'/',(a),'_',I2.2)
-5000    FORMAT('mvs_',I2.2,'.in')
-6000    FORMAT('go_rmvs3_multirun_',I2.2,'.sh')
-2001    FORMAT((a),'/',(a),'_',I2.2,'.in')
+2000    FORMAT((a),'_',I3.3,'.in')
+4000    FORMAT('run_',I3.3)
+5000    FORMAT('input/mvs_',I3.3,'.in')
+2001    FORMAT('input/',(a),'_',I3.3,'.in')
 2201    FORMAT(I0)
 2202    FORMAT('tfin="',F0.2,'"')
 2203    FORMAT(F0.2)
-
-c     Opening file to write instructions for extraction
-
-        MEXTRFILE='mextract_all_multirun.sh'
-        OPEN(51,FILE=MEXTRFILE,STATUS='UNKNOWN')
-        WRITE(51,'(a)')'#! /bin/sh'
 
 c     Input parameters to create simulation files (reads the gen_all_multirun.sh script
 
@@ -206,11 +208,12 @@ C...  Calc the radii
         WRITE(*,*) ' '
         WRITE(*,*) 'Enter name of planet data file : '
         READ(*,'(a)')INPLFILE
-        print*,inplfile
+        print*,trim(inplfile)
         IFLGCHK = 0
         J2RP2 = 0.0D0
         J4RP4 = 0.0D0
-        CALL IO_DUMP_PL(INPLFILE,NBOD,MASS,XH,YH,ZH,
+        FNAME = 'input/'//TRIM(INPLFILE)
+        CALL IO_DUMP_PL(TRIM(FNAME),NBOD,MASS,XH,YH,ZH,
      &       VXH,VYH,VZH,LCLOSE,IFLGCHK,RPLSQ,J2RP2,J4RP4)
 
         WIMPMFP=0.0d0
@@ -228,16 +231,25 @@ C...  Calc the radii
         SEED=FLOAT(ISEED)
         CALL RANDOM_SEED()
 c        print*,seed
-        READ (*,'(a)')SIMUNAME
-        DIRSIM='__MULTIRUN_DIR__/'//TRIM(SIMUNAME)
+c     Absolute path of the simulation folder; only used as cd target
+c     in the extraction script.
+        READ (*,'(a)')SIMUDIR
+        IF (LEN_TRIM(SIMUDIR).GE.LEN(SIMUDIR)) THEN
+          WRITE(*,*) ' ERROR: simulation folder path too long (max.',
+     &               LEN(SIMUDIR)-1,' characters).'
+          STOP 1
+        END IF
+        print*,trim(simudir)
         WRITE(*,*) 'Enter name of test particle data file : '
         READ(*,'(a)')INTPFILE
-        print*,intpfile
-        IPOINT = INDEX(INTPFILE,'.')
+        print*,trim(intpfile)
+        IPOINT = INDEX(INTPFILE,'.',BACK=.TRUE.)
+        IF (IPOINT.EQ.0) IPOINT = LEN_TRIM(INTPFILE)+1
         WRITE(*,*) 'Enter name of parameter file : '
         READ(*,'(a)')INPARFILE
-        print*,inparfile
-        call io_init_param_multirun(inparfile,t0,tstop,dtmin,dtout,
+        print*,trim(inparfile)
+        FNAME = 'input/'//TRIM(INPARFILE)
+        call io_init_param_multirun(trim(fname),t0,tstop,dtmin,dtout,
      &         dtdump,iflgchk,rmin,rmax,rmaxu,qmin,lclose,diro,dirs,
      &         gname,outfile,fopenstat)
         DO I=2,NBOD
@@ -246,20 +258,10 @@ c        print*,seed
           print*,'dtmbod',dtbod(i)
         END DO
 
-
-        WRITE(51,'(a)')'simname="'//TRIM(GNAME)//'"'
-        WRITE(PARFILE,2202)SNGL(TSTOP)
-        WRITE(51,'(a)')TRIM(PARFILE)
-        WRITE(PARFILE,2203)SNGL(T0)
-        WRITE(51,'(a)')'tdeb="'//TRIM(PARFILE)//'"'
-        WRITE(PARFILE,2203)SNGL(0.1d0*TSTOP)
-        WRITE(51,'(a)')'dtsnap="'//TRIM(PARFILE)//'"'
-        WRITE(51,'(a)')'bindir="'//'__BIN_DIR__"'
-        WRITE(51,'(a)')'simdir="'//TRIM(DIRSIM)//'"'
-        WRITE(51,'(a)')'"${bindir}/mbodies_multirun" <<!'
-
-        IPAR = INDEX(INPARFILE,'.')
+        IPAR = INDEX(INPARFILE,'.',BACK=.TRUE.)
+        IF (IPAR.EQ.0) IPAR = LEN_TRIM(INPARFILE)+1
         CNTFILE = 0
+        NTPTOT = 0
         CPUTIME = 0.d0
         NTPT = 0
 
@@ -270,6 +272,9 @@ c          print*,ntp
           OKC = (NTP.NE.0)
           IF (OKC) THEN
             print*,ntp
+            NTPTOT = NTPTOT+NTP
+            IF (ALLOCATED(A)) DEALLOCATE(A,IT,MT)
+            ALLOCATE(A(NTP),IT(NTP),MT(NTP))
             WRITE(*,*) ' Input number of tp of first file '
             READ(*,*) NTPFIRST
             print*,ntpfirst
@@ -309,7 +314,7 @@ c            END DO
 
             CALL ORDREB(A,IT,MT,NTP)
             IFILE = 1
-            OPEN(12,FILE='correspondance.dat',status='UNKNOWN')
+            OPEN(12,FILE='log/correspondance.dat',status='UNKNOWN')
             DO I=1,NTP
               IALPHA = -1
               call random_number(rand)
@@ -327,6 +332,13 @@ c              INC = 2.0D-2
               CAPOM = TWOPI*rand
               call random_number(rand)
               J = NTPT+1
+              IF (J.GT.NTPMAX) THEN
+                WRITE(*,*) ' ERROR: more than NTPMAX =',NTPMAX,
+     &                     ' particles in one sub-run.'
+                WRITE(*,*) ' Reduce NTPFIRST or increase NTPMAX',
+     &                     ' in swift.inc and rebuild.'
+                STOP 1
+              END IF
               call random_number(rand)
 c classical distrib
               E = RMIN25 + (RMAX25-RMIN25)*RAND
@@ -373,35 +385,34 @@ c
               END IF
               IF (OK) THEN
                 CNTFILE = CNTFILE+1
-                IF (CNTFILE.GT.99) STOP
+                IF (CNTFILE.GT.NFILEMAX) THEN
+                  WRITE(*,*) ' ERROR: more than ',NFILEMAX,
+     &                       ' sub-runs required.'
+                  WRITE(*,*) ' Increase NTPFIRST or reduce the',
+     &                       ' number of particles.'
+                  STOP 1
+                END IF
                 IFILE = IFILE+1
                 WRITE(TPFILE,2000)INTPFILE(1:IPOINT-1),CNTFILE
-                CALL IO_DUMP_TP(TPFILE,NTPT,XHT,YHT,ZHT,
+                FNAME = 'input/'//TRIM(TPFILE)
+                CALL IO_DUMP_TP(TRIM(FNAME),NTPT,XHT,YHT,ZHT,
      &              VXHT,VYHT,VZHT,ISTAT,RSTAT)
+c     Per-run parameter file: dirs = snapshots_swift_pirates (from the
+c     master file), gname = run_NNN, so SWIFT writes to
+c     snapshots_swift_pirates/run_NNN/ (relative path).
                 WRITE(PARFILE,2000)INPARFILE(1:IPAR-1),CNTFILE
-                WRITE(DIRO,4000)TRIM(GNAME),TRIM(GNAME),CNTFILE
-                CALL io_dump_param_multirun(parfile,t0,tstop,dt,
-     &           dtout,dtdump,iflgchk,rmin,rmax,rmaxu,qmin,
-     &           lclose,dirs,diro,outfile,fopenstat)
+                WRITE(RUNNAME,4000)CNTFILE
+                FNAME = 'input/'//TRIM(PARFILE)
+                CALL IO_DUMP_PARAM_MULTIRUN(TRIM(FNAME),T0,TSTOP,DT,
+     &           DTOUT,DTDUMP,IFLGCHK,RMIN,RMAX,RMAXU,QMIN,
+     &           LCLOSE,TRIM(DIRS),TRIM(RUNNAME),TRIM(OUTFILE))
+c     SWIFT reads exactly three file names
                 WRITE(MVSFILE,5000)CNTFILE
                 OPEN(31,FILE=MVSFILE,STATUS='UNKNOWN')
-                WRITE(31,'(a)')'__MULTIRUN_DIR__/'
-     &          //TRIM(SIMUNAME)//'/'//TRIM(PARFILE)
-                WRITE(31,'(a)')'__MULTIRUN_DIR__/'
-     &          //TRIM(SIMUNAME)//'/'//TRIM(INPLFILE)
-                WRITE(31,'(a)')'__MULTIRUN_DIR__/'
-     &          //TRIM(SIMUNAME)//'/'//TRIM(TPFILE)
-                WRITE(31,'(a)')'1d-8'
+                WRITE(31,'(a)')'input/'//TRIM(PARFILE)
+                WRITE(31,'(a)')'input/'//TRIM(INPLFILE)
+                WRITE(31,'(a)')'input/'//TRIM(TPFILE)
                 CLOSE(31)
-                WRITE(GOFILE,6000)CNTFILE
-                OPEN(31,FILE=GOFILE,STATUS='UNKNOWN')
-                WRITE(31,'(a)')'#!/bin/sh'
-                WRITE(31,'(a)')' '
-                WRITE(31,'(a)')'__SWIFT_DIR__/main'
-     &          //'/swift_rmvs3_multirun < __MULTIRUN_DIR__/'
-     &          //TRIM(SIMUNAME)//'/'//TRIM(MVSFILE)
-                CLOSE(31)
-                CALL SYSTEM('chmod ogu+x '//TRIM(GOFILE))
 
                 print*,tpfile,i,ntpt,
      &               sngl(a(it(i))),sngl(dt),sngl(cputime)
@@ -415,48 +426,157 @@ c
           endif
         enddo
         CLOSE(12)
+        IF (ALLOCATED(A)) DEALLOCATE(A,IT,MT)
 
+c     No sub-run completed: NTPFIRST < 1 or larger than the total
+c     number of particles (the first file never filled up).
+        IF (CNTFILE.EQ.0) THEN
+          WRITE(*,*) ' ERROR: no sub-run written. NTPFIRST =',NTPFIRST,
+     &               ' must be between 1 and the total number of',
+     &               ' particles =',NTPTOT
+          STOP 1
+        END IF
+
+c-----------------------------------------------------------------------
+c     Extraction script. Written only after all sub-runs, so no partial
+c     script is left if gen_all_multirun stops with an error. All data
+c     paths are relative to simdir; the script cd's there first.
+c     Program output goes to log/<program>.log.
+c     No single quotes in the generated shell code.
+c-----------------------------------------------------------------------
+        MEXTRFILE='mextract_all_multirun.sh'
+        OPEN(51,FILE=MEXTRFILE,STATUS='UNKNOWN')
+        WRITE(51,'(a)')'#!/bin/sh'
+        WRITE(51,'(a)')'# mextract_all_multirun.sh -- generated by'//
+     &    ' gen_all_multirun'
+        WRITE(51,'(a)')'# Extracts the results of all sub-runs.'
+        WRITE(51,'(a)')'# Run it after all sub-runs have finished.'
+        WRITE(51,'(a)')'# Options: ./mextract_all_multirun.sh --help'
+        WRITE(PARFILE,2202)SNGL(TSTOP)
+        WRITE(51,'(a)')TRIM(PARFILE)
+        WRITE(PARFILE,2203)SNGL(T0)
+        WRITE(51,'(a)')'tdeb="'//TRIM(PARFILE)//'"'
+        WRITE(PARFILE,2203)SNGL(0.1d0*TSTOP)
+        WRITE(51,'(a)')'dtsnap="'//TRIM(PARFILE)//'"'
+        WRITE(51,'(a)')'bindir="'//'__BIN_DIR__"'
+        WRITE(51,'(a)')'simdir="'//TRIM(SIMUDIR)//'"'
+
+c     Help and options
+        WRITE(51,'(a)')'usage() {'
+        WRITE(51,'(a)')'    echo "Usage: $0 [--overwrite] [--help]"'
+        WRITE(51,'(a)')'    echo "  --overwrite  Delete'//
+     &    ' extraction/*, log/toto.dat"'
+        WRITE(51,'(a)')'    echo "               and the'//
+     &    ' extraction logs first."'
+        WRITE(51,'(a)')'    echo "               Running jobs'//
+     &    ' are not detected."'
+        WRITE(51,'(a)')'    echo "  --help, -h   Show this help'//
+     &    ' and exit."'
+        WRITE(51,'(a)')'}'
+        WRITE(51,'(a)')'DO_OVERWRITE=0'
+        WRITE(51,'(a)')'for arg in "$@"; do'
+        WRITE(51,'(a)')'    case "$arg" in'
+        WRITE(51,'(a)')'        --overwrite) DO_OVERWRITE=1 ;;'
+        WRITE(51,'(a)')'        --help|-h)   usage; exit 0 ;;'
+        WRITE(51,'(a)')'        *)'
+        WRITE(51,'(a)')'            echo "[ERROR] Unknown option:'//
+     &    ' $arg" >&2'
+        WRITE(51,'(a)')'            usage >&2'
+        WRITE(51,'(a)')'            exit 1 ;;'
+        WRITE(51,'(a)')'    esac'
+        WRITE(51,'(a)')'done'
+        WRITE(51,'(a)')'cd "${simdir}" || exit 1'
+        WRITE(51,'(a)')'[ -f input/mvs_001.in ] || {'
+        WRITE(51,'(a)')'    echo "[ERROR] Not a simulation folder:'//
+     &    ' ${simdir}" >&2; exit 1; }'
+
+c     Existing extraction output
+        WRITE(51,'(a)')'outputs="extraction/* log/toto.dat'
+        WRITE(51,'(a)')'log/mbodies_multirun.log log/followbodies.log'
+        WRITE(51,'(a)')'log/mbodies_comet_multirun.log"'
+        WRITE(51,'(a)')'existing=0'
+        WRITE(51,'(a)')'for p in $outputs; do'
+        WRITE(51,'(a)')'    [ -e "$p" ] && existing=1'
+        WRITE(51,'(a)')'done'
+        WRITE(51,'(a)')'if [ "$existing" -eq 1 ]; then'
+        WRITE(51,'(a)')'    if [ "$DO_OVERWRITE" -eq 1 ]; then'
+        WRITE(51,'(a)')'        # shellcheck disable=SC2086'
+        WRITE(51,'(a)')'        rm -f -- $outputs'
+        WRITE(51,'(a)')'        echo "[WARN]  Removed existing'//
+     &    ' extraction output in ${simdir}"'
+        WRITE(51,'(a)')'    else'
+        WRITE(51,'(a)')'        echo "[ERROR] Extraction output'//
+     &    ' already exists in ${simdir}" >&2'
+        WRITE(51,'(a)')'        echo "        Remove or move it,'//
+     &    ' or rerun with --overwrite." >&2'
+        WRITE(51,'(a)')'        exit 1'
+        WRITE(51,'(a)')'    fi'
+        WRITE(51,'(a)')'fi'
+        WRITE(51,'(a)')'mkdir -p extraction log || exit 1'
+        WRITE(51,'(a)')'fail() {'
+        WRITE(51,'(a)')'    echo "[ERROR] $1 failed, see'//
+     &    ' ${simdir}/log/$1.log" >&2'
+        WRITE(51,'(a)')'    exit 1'
+        WRITE(51,'(a)')'}'
+
+c     mbodies_multirun
+        WRITE(51,'(a)')'echo "[INFO]  Running mbodies_multirun"'
+        WRITE(51,'(a)')'"${bindir}/mbodies_multirun"'//
+     &    ' > log/mbodies_multirun.log 2>&1'//
+     &    ' <<! || fail mbodies_multirun'
         WRITE(51,2201)CNTFILE
         DO I=1,CNTFILE
-          WRITE(PARFILE,2001)'${simdir}',INPARFILE(1:IPAR-1),I
+          WRITE(PARFILE,2001)INPARFILE(1:IPAR-1),I
           WRITE(51,'(a)')TRIM(PARFILE)
         END DO
         WRITE(51,'(a)')'${tdeb}'
         WRITE(51,'(a)')'${tfin}'
         WRITE(51,'(a)')'${dtsnap}'
-        WRITE(51,'(a)')'${simdir}/'//TRIM(INPLFILE)
-        WRITE(51,'(a)')'${simdir}/extraction/mextract.dat'
+        WRITE(51,'(a)')'input/'//TRIM(INPLFILE)
+        WRITE(51,'(a)')'extraction/mextract.dat'
         DO I=1,CNTFILE
-          WRITE(TPFILE,2001)'${simdir}',INTPFILE(1:IPOINT-1),I
+          WRITE(TPFILE,2001)INTPFILE(1:IPOINT-1),I
           WRITE(51,'(a)')TRIM(TPFILE)
         END DO
         WRITE(51,'(a)')'!'
-        WRITE(51,'(a)')'"${bindir}/mbodies_comet_multirun" <<!'
-        WRITE(51,'(a)')'${simdir}/extraction/cometfile.dat'
+
+c     mbodies_comet_multirun
+        WRITE(51,'(a)')'echo "[INFO]  Running mbodies_comet_multirun"'
+        WRITE(51,'(a)')'"${bindir}/mbodies_comet_multirun"'//
+     &    ' > log/mbodies_comet_multirun.log 2>&1'//
+     &    ' <<! || fail mbodies_comet_multirun'
+        WRITE(51,'(a)')'extraction/cometfile.dat'
         WRITE(51,2203)peri_comet
         WRITE(51,2201)CNTFILE
         DO I=1,CNTFILE
-          WRITE(PARFILE,2001)'${simdir}',INPARFILE(1:IPAR-1),I
+          WRITE(PARFILE,2001)INPARFILE(1:IPAR-1),I
           WRITE(51,'(a)')TRIM(PARFILE)
         END DO
         WRITE(51,'(a)')'${tdeb}'
         WRITE(51,'(a)')'${tfin}'
         WRITE(51,'(a)')'${dtsnap}'
-        WRITE(51,'(a)')'${simdir}/'//TRIM(INPLFILE)
+        WRITE(51,'(a)')'input/'//TRIM(INPLFILE)
         DO I=1,CNTFILE
-          WRITE(TPFILE,2001)'${simdir}',INTPFILE(1:IPOINT-1),I
+          WRITE(TPFILE,2001)INTPFILE(1:IPOINT-1),I
           WRITE(51,'(a)')TRIM(TPFILE)
         END DO
         WRITE(51,'(a)')'!'
-        WRITE(51,'(a)')'"${bindir}/followbodies" <<!'
-        WRITE(51,'(a)')'${simdir}/extraction/followbodies.dat'
+
+c     followbodies (first sub-run only, see known bugs)
+        WRITE(51,'(a)')'echo "[INFO]  Running followbodies"'
+        WRITE(51,'(a)')'"${bindir}/followbodies"'//
+     &    ' > log/followbodies.log 2>&1 <<! || fail followbodies'
+        WRITE(51,'(a)')'extraction/followbodies.dat'
+        WRITE(51,'(a)')'log/toto.dat'
         I=1
-        WRITE(PARFILE,2001)'${simdir}',INPARFILE(1:IPAR-1),I
+        WRITE(PARFILE,2001)INPARFILE(1:IPAR-1),I
         WRITE(51,'(a)')TRIM(PARFILE)
         WRITE(51,'(a)')'${tfin}'
         WRITE(51,'(a)')'1'
-        WRITE(51,'(a)')'${simdir}/'//TRIM(INPLFILE)
+        WRITE(51,'(a)')'input/'//TRIM(INPLFILE)
         WRITE(51,'(a)')'!'
+        WRITE(51,'(a)')'echo "[INFO]  Extraction finished:'//
+     &    ' ${simdir}/extraction"'
         CLOSE(51)
         CALL SYSTEM('chmod ogu+x '//TRIM(MEXTRFILE))
 
@@ -745,106 +865,6 @@ c... on passe a l'interclassement suivant.
       end do
       return
       end subroutine   ! ordreb.f
-c---------------------------------------------------------------------
-c************************************************************************
-c                          IO_DUMP_PARAM_MULTIRUN.F
-c************************************************************************
-c IO_DUMP_PARAM dumps out the parameters for the integration.
-c
-c      Input:
-c       dparfile      ==>  Name of file to write to (character*256)
-c            t0       ==> Initial time (real scalar)
-c            tstop    ==> final time (real scalar)
-c            dt       ==> time step  (real scalar)
-c            dtout    ==> time between binary outputs (real scalar)
-c            dtdump   ==> time between dumps  (real scalar)
-c            iflgchk  ==>  =0 don't run diagnostic routines
-c                         !=0 run them
-c      rmin,rmax      ==>  maximum and min distance from Sun
-c                                if <0  then don't check
-c                                    (real scalar)
-c       rmaxu         ==>  maximum distance from Sun in not bound
-c                                 if <0  then don't check
-c                                      (real scalar)
-c       qmin          ==> Smallest perihelion distance
-c                                 if <0  then don't check
-c                                      (real scalar)
-c       lclose        ==> .true. --> discard particle if it gets
-c                                    too close to a planet. Read in that
-c                                    distance in io_init_pl
-c                                      (logical*2 scalar)
-c       outfile       ==>  Name of binary output file (character*256)
-
-c
-c Remarks:
-c Authors:  Martin Duncan
-c Date:    3/2/93
-c Last revision:  5/10/94 HFL
-
-        subroutine io_dump_param_multirun(dparfile,t,tstop,dt,dtout,
-     &           dtdump, iflgchk,rmin,rmax,rmaxu,qmin,lclose,dirs,
-     &           gname,outfile,fopenstat)
-
-        include 'swift.inc'
-        include 'io.inc'
-
-c...   Inputs
-        real*8 t,tstop,dt
-        integer*4 iflgchk
-        real*8 dtout,dtdump
-        real*8 rmin,rmax,rmaxu,qmin
-        logical*2 lclose
-        character*(*) outfile,dparfile,fopenstat,dirs,gname
-
-c...  Internals
-        character*1 lflg(0:IO_NBITS-1),cclose
-        integer*4 i,ierr
-
-c-----
-c...  Executable code
-
-c Open parameter data file for the dump
-        call io_open(7,dparfile,'unknown','formatted',ierr)
-
-        write(7,*) sngl(t),tstop,dt
-        write(7,*) dtout,dtdump
-
-        do i=0,IO_NBITS-1
-           if(btest(iflgchk,i))  then
-              lflg(i) = 'T'
-           else
-              lflg(i) = 'F'
-           endif
-        enddo
-
-        write(7,3000) (lflg(i),i=IO_NBITS-1,0,-1)
- 3000   format(100(a1,1x))
-
-        if(btest(iflgchk,4))  then ! bit 4 is set
-           if(lclose) then
-              cclose = 'T'
-           else
-              cclose = 'F'
-           endif
-           write(7,*) sngl(rmin),sngl(rmax),sngl(rmaxu),
-     &                sngl(qmin),' ',cclose
-        endif
-
-        if(btest(iflgchk,0).or.btest(iflgchk,1))  then
-           write(7,'(a)') trim(dirs)
-           write(7,'(a)') trim(gname)
-           write(7,'(a)') trim(outfile)
-        endif
-
-
-        write(7,'(a)') trim(fopenstat)
-
-        close(unit = 7)
-
-        return
-        end subroutine    ! io_dump_param_multirun
-c____________________________________________________________________________
-c
-c
+c-----------------------------------------------------------------------
 
         end program gen_all_multirun

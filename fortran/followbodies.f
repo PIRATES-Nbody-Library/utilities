@@ -38,13 +38,16 @@ C
         REAL*8 ORMOY,RHO
 
         CHARACTER*256 OUTFILE,INPARFILE,INPLFILE,FOPENSTAT,
-     &               DIRO,DIRS,GNAME,FOLLOWBODIES_OUTPUT
+     &               DIRO,DIRS,GNAME,FOLLOWBODIES_OUTPUT,COUNTFILE
 
         COLL=.FALSE.
 
         WRITE(*,*) 'Enter name of outfile:'
         READ(*,'(A)') FOLLOWBODIES_OUTPUT
               PRINT*,FOLLOWBODIES_OUTPUT
+        WRITE(*,*) 'Enter name of particle-count file:'
+        READ(*,'(A)') COUNTFILE
+        PRINT*,TRIM(COUNTFILE)
 
         WRITE(*,*) 'Enter name of parameter data file : '
         READ(*,'(a)') inparfile
@@ -102,14 +105,14 @@ C---------------------------------------------------------------------
         ELSE
            WRITE(*,*) ' Error: no binary file format specified '
            WRITE(*,*) '        in param file '
-           STOP
+           STOP 1
         ENDIF
 
         NTP=0
 
         OPEN(UNIT=IU, FILE=TRIM(DIRO)//'/'//OUTFILE,
      &                    STATUS='OLD',FORM='UNFORMATTED')
-        open(unit=10,file='toto.dat',status='UNKNOWN')
+        open(unit=10,file=COUNTFILE,status='UNKNOWN')
         IREAD = 0
         MAIN_LOOP: DO WHILE (T.LT.TSTOP)
           IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 i set = Integer*2
@@ -243,19 +246,23 @@ C---------------------------------------------------------------------
             SIGO = SQRT(SIGO/NTP)
             RHO = 0.0D0
             RHA = 0.d0
-            DO I = 1,NTP
-              KX = SIN(TTINC(I))*SIN(TTCAPOM(I))
-              KY = -SIN(TTINC(I))*COS(TTCAPOM(I))
-              KZ = COS(TTINC(I))
-              KXR = KX+KX*KZMOY-KX*KXMOY*KXMOY-KXMOY*KYMOY*KY
-     &                          -KXMOY*KZ-KXMOY*KZ*KZMOY
-              KYR = KXMOY*KYMOY*KX-KY-KY*KZMOY+KY*KYMOY*KYMOY
-     &                          +KYMOY*KZ+KYMOY*KZ*KZMOY
-              KZR = KX*KXMOY+KY*KYMOY+KZ*KZMOY
-              RHO = RHO+((ACOS(KZR)-IRMOY)/SIGI)
-     &                       *((ATAN2(KXR,KYR)-ORMOY)/SIGO)
-            END DO
-            RHO = RHO/NTP
+c           Correlation undefined if a spread is zero (e.g. NTP <= 2):
+c           write RHO = 0 instead of 0/0.
+            IF ((SIGI.GT.0.0D0).AND.(SIGO.GT.0.0D0)) THEN
+              DO I = 1,NTP
+                KX = SIN(TTINC(I))*SIN(TTCAPOM(I))
+                KY = -SIN(TTINC(I))*COS(TTCAPOM(I))
+                KZ = COS(TTINC(I))
+                KXR = KX+KX*KZMOY-KX*KXMOY*KXMOY-KXMOY*KYMOY*KY
+     &                            -KXMOY*KZ-KXMOY*KZ*KZMOY
+                KYR = KXMOY*KYMOY*KX-KY-KY*KZMOY+KY*KYMOY*KYMOY
+     &                            +KYMOY*KZ+KYMOY*KZ*KZMOY
+                KZR = KX*KXMOY+KY*KYMOY+KZ*KZMOY
+                RHO = RHO+((ACOS(KZR)-IRMOY)/SIGI)
+     &                         *((ATAN2(KXR,KYR)-ORMOY)/SIGO)
+              END DO
+              RHO = RHO/NTP
+            END IF
 
             TA(NB(0),0)=SNGL(RHO)
             TE(NB(0),0)=SNGL(EMOY)

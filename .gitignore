@@ -23,12 +23,11 @@ fortran/gen_multirun_reprise.f
 fortran/@make_utilities
 fortran/@make_utilities.backup.*
 
-# Generated shell scripts and input files (from templates)
+# Generated shell scripts (from templates)
 sh/gen_all_multirun.sh
-sh/paramsmultirun.in
 
 # Compiled executables
 bin/
 
-# Workspace directories
-workspace/
+# Simulation folders
+simulations_swift_pirates/
