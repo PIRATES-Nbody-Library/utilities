@@ -106,24 +106,28 @@ utilities/
    was used for a simulation is kept in its `input/` folder.
 3. Create the simulation folder:
    ```
-   sh/gen_all_multirun.sh [--launch]
+   sh/gen_all_multirun.sh [--launch] [--overwrite]
    ```
-   `--launch` starts the runs right away (step 4). If `gen_all_multirun`
-   fails, the new folder is removed again.
-4. Start the runs:
+   The output of `gen_all_multirun` goes to `log/gen_all_multirun.log`. If
+   it fails, the end of the log is shown and the new folder is removed
+   again. `--launch` runs step 4 right away and blocks until all runs have
+   finished.
+4. Start the runs without blocking the terminal:
    ```
-   cd simulations_swift_pirates/<name> && ./launch_all_simulations.sh
+   cd simulations_swift_pirates/<name>
+   nohup ./launch_all_simulations.sh > log/launch.log 2>&1 &
    ```
-   All sub-runs start in the background, one process each, and keep running
-   after the terminal is closed. The script returns immediately. Runs that
-   have not ended normally (still running or failed):
-   ```
-   grep -L "Normal termination" log/run_*.log
-   ```
+   All sub-runs run in parallel, one process each. The script waits for
+   all of them, reports failed runs and exits with status 1 if any failed.
+   Ctrl-C (or `kill` on the script's PID) stops all runs.
 5. When all runs have finished, extract the results:
    ```
    ./mextract_all_multirun.sh
    ```
+   Each program writes its output to `log/<program>.log`. If one fails,
+   the script stops and names the program and its log.
+
+Each script prints its options with `--help`.
 
 ## Simulation folder
 
@@ -136,7 +140,9 @@ Everything belonging to one simulation is stored in one folder:
 ├── input/      gen_all_multirun.sh (copy as used), paramsmultirun.in,
 │               paramsmultirun_NNN.in, plmultirun.in,
 │               tpmultirun_NNN.in, mvs_NNN.in
-├── log/        run_NNN.log, toto.dat, correspondance.dat
+├── log/        gen_all_multirun.log, run_NNN.log, mbodies_multirun.log,
+│               mbodies_comet_multirun.log, followbodies.log, toto.dat,
+│               correspondance.dat, (launch.log if redirected)
 ├── snapshots_swift_pirates/
 │   └── run_NNN/   bin_<name>, discard.out, dump_*.dat
 └── extraction/ mextract.dat, cometfile.dat, followbodies.dat
@@ -151,15 +157,20 @@ Fresh runs print "Could not open … Will open as status=new" in
 
 ### Existing output
 
-- `gen_all_multirun.sh` refuses to run if `<sim-dir>/<name>` exists.
-  Remove or rename it, or change the simulation name.
-- `launch_all_simulations.sh` refuses to start if
-  `snapshots_swift_pirates/` or `log/run_NNN.log` contain output, because
-  SWIFT appends to existing output files. Remove them by hand first.
-- `mextract_all_multirun.sh` overwrites its output in `extraction/` and
-  `log/toto.dat`.
+No script overwrites existing output silently. Each one stops with an
+error unless `--overwrite` is given:
 
-No script can detect runs that are still going in a folder.
+| Script | `--overwrite` deletes |
+|--------|------------------------|
+| `gen_all_multirun.sh` | the whole simulation folder `<sim-dir>/<name>` |
+| `launch_all_simulations.sh` | `snapshots_swift_pirates/*`, `extraction/*`, `log/run_NNN.log`, `log/toto.dat` and the extraction logs |
+| `mextract_all_multirun.sh` | `extraction/*`, `log/toto.dat` and the extraction logs |
+
+`gen_all_multirun.sh --overwrite` only deletes folders it created itself
+(they contain `input/gen_all_multirun.sh`).
+`input/`, `log/gen_all_multirun.log`, `log/correspondance.dat` and
+`log/launch.log` are only removed together with the whole folder. No
+script can detect runs that are still going in a folder.
 
 ### Moving a folder
 
