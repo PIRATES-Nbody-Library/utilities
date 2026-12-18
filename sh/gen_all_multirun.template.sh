@@ -143,7 +143,7 @@ cd "$SIMU_DIR" || fail "Cannot cd to $SIMU_DIR"
 info "Running gen_all_multirun (output: log/gen_all_multirun.log)"
 "${BIN_DIR}/gen_all_multirun" > log/gen_all_multirun.log 2>&1 <<!
 1   !   AU & Years
-0   !   Invariable plane
+0   !   <0> Ecliptic, <1> Invariable plane
 0   !   No planet radii
 1.   ! Mass of star
 1   ! Number of planets
