@@ -26,6 +26,12 @@ fortran/@make_utilities.backup.*
 # Generated shell scripts (from templates)
 sh/gen_all_multirun.sh
 
+# Generated Python configuration (from template)
+python/paths.toml
+
+# Python bytecode cache
+__pycache__/
+
 # Compiled executables
 bin/
 

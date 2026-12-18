@@ -18,9 +18,10 @@
 #     5. Resolve and check directories (see "Directories").
 #     6. Generate fortran/NAME.f from every fortran/NAME.template.f.
 #     7. Generate sh/gen_all_multirun.sh from its template.
-#     8. Back up fortran/@make_utilities, then regenerate it.
-#     9. If --build is given: compile (see --build).
-#    10. Print a configuration summary.
+#     8. Generate python/paths.toml from its template.
+#     9. Back up fortran/@make_utilities, then regenerate it.
+#    10. If --build is given: compile (see --build).
+#    11. Print a configuration summary.
 #
 #   Options may be given in any order. If an option with a value is
 #   repeated, the last one wins. An empty value (e.g. --bin-dir=)
@@ -74,8 +75,8 @@
 #   substitution.
 #   SWIFT_DIR, BIN_DIR and SIM_DIR must not contain '"', '$', '`',
 #   '\', '|' or '&': they are used in sed replacements and in
-#   double-quoted shell strings. Other option values must not
-#   contain '|', '&', '\' or newlines.
+#   double-quoted shell strings, SIM_DIR also in a TOML string. Other
+#   option values must not contain '|', '&', '\' or newlines.
 #   If SWIFT_DIR/main/swift_rmvs3_multirun is missing, a warning is
 #   printed; simulations cannot be launched without it.
 #
@@ -98,6 +99,8 @@
 #     __SBATCH_TIME__ __SBATCH_MEM__
 #   sh/gen_all_multirun.template.sh:
 #     __BIN_DIR__ __SWIFT_DIR__ __SIM_DIR__
+#   python/paths.template.toml:
+#     __SIM_DIR__
 #   fortran/@make_utilities.template:
 #     __SWIFT_DIR__ __FORTRAN__ __FFLAGS__ __BIN_DIR__
 #     Its template comment line is replaced by
@@ -108,6 +111,8 @@
 # Generated files:
 #   fortran/NAME.f             from fortran/NAME.template.f
 #   sh/gen_all_multirun.sh     from its template (executable)
+#   python/paths.toml          from its template (sim_dir: default
+#                              simulations folder for the Python tools)
 #   fortran/@make_utilities    from its template (executable)
 #   fortran/@make_utilities.backup.YYYYmmdd_HHMMSS
 #                              copy of the previous @make_utilities,
@@ -118,9 +123,10 @@
 # Clean (--clean) removes:
 #   fortran/gen_all_multirun.f, fortran/gen_multirun_reprise.f,
 #   all *.o below fortran/, fortran/@make_utilities,
-#   sh/gen_all_multirun.sh, ./bin/ (default location only, not a
-#   custom --bin-dir), and *.dSYM directories (macOS debug symbols)
-#   below the script directory.
+#   sh/gen_all_multirun.sh, python/paths.toml, python/__pycache__/,
+#   ./bin/ (default location only, not a custom --bin-dir), and
+#   *.dSYM directories (macOS debug symbols) below the script
+#   directory.
 #   It keeps @make_utilities backups and the simulations folder.
 #
 # Requirements:
@@ -447,6 +453,10 @@ do_clean() {
         # Remove generated shell script
         rm -f "$SCRIPT_DIR/sh/gen_all_multirun.sh"
 
+        # Remove generated Python configuration and bytecode cache
+        rm -f "$SCRIPT_DIR/python/paths.toml"
+        rm -rf "$SCRIPT_DIR/python/__pycache__"
+
         # Remove executables
         if [ -d "$SCRIPT_DIR/bin" ]; then
             rm -rf "$SCRIPT_DIR/bin"
@@ -504,6 +514,25 @@ generate_shell() {
         "$template" > "$target"
         chmod +x "$target"
         info "  gen_all_multirun.template.sh -> gen_all_multirun.sh"
+    else
+        warn "Template not found: $template"
+    fi
+}
+
+# ============================================================
+# Generate Python configuration from template
+# ============================================================
+generate_python() {
+    info "Generating Python configuration from template..."
+
+    # paths.template.toml -> paths.toml. The TOML string is safe:
+    # check_path rejects '"' and '\' in SIM_DIR.
+    template="$SCRIPT_DIR/python/paths.template.toml"
+    target="$SCRIPT_DIR/python/paths.toml"
+    if [ -f "$template" ]; then
+        sed -e "s|__SIM_DIR__|${SIM_DIR}|g" "$template" > "$target" \
+            || error "Cannot write $target"
+        info "  paths.template.toml -> paths.toml"
     else
         warn "Template not found: $template"
     fi
@@ -644,6 +673,7 @@ main() {
 
     generate_fortran
     generate_shell
+    generate_python
     generate_makefile
 
     do_build
