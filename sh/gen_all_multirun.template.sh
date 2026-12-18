@@ -54,6 +54,39 @@ print_help() {
     awk '!/^#/ { exit } /^# Usage:/ { p = 1 } p { sub(/^# ?/, ""); print }' "$0"
 }
 
+# Check DTOUT and DTDUMP: both > 0, and DTDUMP a whole multiple of
+# DTOUT. Each sub-run uses dt = DTOUT/n, so only then does every dump
+# land on a frame. Prints the reason and returns 1 if a check fails.
+# Fortran exponents (1.0d1) are converted, because awk would read
+# them as 1.0. awk is used because sh has no floating-point arithmetic.
+check_dt() {
+    awk -v dtout="$DTOUT" -v dtdump="$DTDUMP" '
+    function num(s) {
+        sub(/[dD]/, "e", s)
+        return s + 0
+    }
+    BEGIN {
+        out = num(dtout)
+        dump = num(dtdump)
+        if (out <= 0) {
+            print "DTOUT must be > 0: DTOUT = " dtout
+            exit 1
+        }
+        if (dump <= 0) {
+            print "DTDUMP must be > 0: DTDUMP = " dtdump
+            exit 1
+        }
+        n = int(dump / out + 0.5)
+        diff = n * out - dump
+        if (diff < 0) diff = -diff
+        if (n < 1 || diff > 1e-10 * dump) {
+            print "DTDUMP must be a whole multiple of DTOUT:" \
+                  " DTOUT = " dtout ", DTDUMP = " dtdump
+            exit 1
+        }
+    }'
+}
+
 # --- Arguments and checks (before anything is created or deleted) ---
 DO_LAUNCH=0
 DO_OVERWRITE=0
@@ -80,6 +113,9 @@ case "$SIM_DIR" in
     /*) ;;
     *)  error "SIM_DIR is empty or not absolute: '$SIM_DIR'; rerun setup.sh" ;;
 esac
+
+dt_msg=$(check_dt) || error "$dt_msg"
+
 [ -f "$LAUNCH_TEMPLATE" ] || error "Launch template not found: $LAUNCH_TEMPLATE"
 [ -x "${BIN_DIR}/gen_all_multirun" ] || \
     error "Not found: ${BIN_DIR}/gen_all_multirun (run ./setup.sh --build)"
