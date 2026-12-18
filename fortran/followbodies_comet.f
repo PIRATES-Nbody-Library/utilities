@@ -40,7 +40,7 @@ C
         REAL*8 ELH,ELK,ELP,ELQ,Z0,ALPHEVAP,REVAP,RADMIN,ORMOY,RHO
 
         CHARACTER*256 OUTFILE,INPARFILE,INPLFILE,INTPFILE,FOPENSTAT,
-     &               DIRO,DIRS,GNAME,DEV,folfile,followfile
+     &               DIRO,DIRS,GNAME,DEV,folfile,followfile,COUNTFILE
 
  199    format(1X,4(1D14.6,1X))
 
@@ -71,6 +71,9 @@ C
         WRITE(*,*) ' '
         write(*,*) 'Enter name of followbodies file:'
         read(*,'(a)')followfile
+        WRITE(*,*) 'Enter name of particle-count file:'
+        READ(*,'(A)') COUNTFILE
+        PRINT*,TRIM(COUNTFILE)
 c        write(*,*) 'Enter name of file with particles to follow'
 c        read(*,'(a)')folfile
 c        open(unit=123,file=folfile,status='unknown')
@@ -105,7 +108,7 @@ c          end do
 
         OPEN(UNIT=IU, FILE=TRIM(DIRO)//'/'//OUTFILE,
      &                    STATUS='OLD',FORM='UNFORMATTED')
-        open(unit=10,file='toto.dat',status='UNKNOWN')
+        open(unit=10,file=COUNTFILE,status='UNKNOWN')
         IREAD = 0
         MAIN_LOOP: DO WHILE (T.LT.TSTOP)
           IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 i set = Integer*2
