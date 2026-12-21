@@ -130,9 +130,9 @@ c        READ(*,'(A)') EXTRFILE
         DR = 180.0/PI
 
         IF (BTEST(IFLGCHK,0)) THEN
-           WRITE(*,*) ' Reading an INTEGER*2 binary file '
+           WRITE(*,*) ' Reading an XDR binary file (REAL*4 elements) '
         ELSE IF(BTEST(IFLGCHK,1)) THEN
-           WRITE(*,*) ' Reading a REAL*4 binary file '
+           WRITE(*,*) ' Reading a REAL*8 binary file '
         ELSE
            WRITE(*,*) ' Error: no binary file format specified '
            WRITE(*,*) '        in param file '
@@ -158,7 +158,7 @@ c        READ(*,'(A)') EXTRFILE
         IREAD = 0
         ISNAP = 0
         DO WHILE(T.LT.TIM)
-          IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 i set = Integer*2
+          IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 set = XDR
             IERR = IO_READ_HDR(IU,T,NBOD,NLEFT)
           ELSE
             IERR = IO_READ_HDR_R(IU,T,NBOD,NLEFT)
@@ -171,7 +171,7 @@ c        READ(*,'(A)') EXTRFILE
             OK = .FALSE.
           END IF
           DO I=2,NBOD
-            IF (BTEST(IFLGCHK,0))  THEN    ! Bit 0 i set = Integer*2
+            IF (BTEST(IFLGCHK,0))  THEN    ! Bit 0 set = XDR
               IERR = IO_READ_LINE(IU,ID,A,E,INC,CAPOM,OMEGA,CAPM)
             ELSE
               IERR = IO_READ_LINE_R(IU,ID,A,E,INC,CAPOM,OMEGA,CAPM)
@@ -232,7 +232,7 @@ c        READ(*,'(A)') EXTRFILE
         ISIZ = MAX(NBOD0,3)+NBOD0
 c        print*,oloc(1:nbod0,1:nbod0)
         DO WHILE(T.LT.TIM)
-          IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 i set = Integer*2
+          IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 set = XDR
             IERR = IO_READ_HDR(IU,T,NBOD,NLEFT)
           ELSE
             IERR = IO_READ_HDR_R(IU,T,NBOD,NLEFT)
@@ -251,7 +251,7 @@ c        print*,oloc(1:nbod0,1:nbod0)
           VYH(1) = 0.0d0
           VZH(1) = 0.0d0
           DO I=2,NBOD
-            IF (BTEST(IFLGCHK,0))  THEN    ! Bit 0 i set = Integer*2
+            IF (BTEST(IFLGCHK,0))  THEN    ! Bit 0 set = XDR
               IERR = IO_READ_LINE(IU,ID,A,E,INC,CAPOM,OMEGA,CAPM)
             ELSE
               IERR = IO_READ_LINE_R(IU,ID,A,E,INC,CAPOM,OMEGA,CAPM)
