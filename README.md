@@ -79,13 +79,12 @@ After running `setup.sh`:
 ```
 utilities/
 ├── setup.sh                        # Configuration script
-├── TODO.md
 ├── README.md
 ├── .gitignore
 ├── bin/                             # Compiled executables
 ├── fortran/
 │   ├── @make_utilities.template     # Build script template
-│   ├── @make_utilities              # Generated build script
+│   ├── @make_utilities              # Generated build script (ignored)
 │   ├── *.f                          # Fortran source files (tracked)
 │   ├── gen_all_multirun.template.f     # Template (tracked, needs setup.sh)
 │   ├── gen_multirun_reprise.template.f # Template (tracked, needs setup.sh)
