@@ -15,9 +15,10 @@
 #
 # Options:
 #   --overwrite  Delete existing output first: snapshots_swift_pirates/*,
-#                extraction/*, log/run_NNN.log, log/toto.dat and the
-#                extraction logs. Kept: input/, log/gen_all_multirun.log,
-#                log/correspondance.dat, log/launch.log.
+#                snapshots_rebound/, extraction/*, log/run_NNN.log,
+#                log/toto.dat and the extraction logs. Kept: input/,
+#                log/gen_all_multirun.log, log/correspondance.dat,
+#                log/launch.log.
 #                Jobs still running in this folder are not detected.
 #   --help, -h   Show this help and exit.
 
@@ -50,9 +51,9 @@ cd "$SIMU_DIR" || error "Cannot cd to simulation folder: $SIMU_DIR"
 set -- input/mvs_[0-9][0-9][0-9].in
 [ -f "$1" ] || error "No input/mvs_NNN.in files found in $SIMU_DIR"
 
-outputs="snapshots_swift_pirates/* extraction/* log/run_[0-9][0-9][0-9].log
-log/toto.dat log/mbodies_multirun.log log/mbodies_comet_multirun.log
-log/followbodies.log"
+outputs="snapshots_swift_pirates/* snapshots_rebound extraction/*
+log/run_[0-9][0-9][0-9].log log/toto.dat log/mbodies_multirun.log
+log/mbodies_comet_multirun.log log/followbodies.log"
 existing=0
 for p in $outputs; do
     [ -e "$p" ] && existing=1
@@ -61,10 +62,11 @@ if [ "$existing" -eq 1 ]; then
     if [ "$DO_OVERWRITE" -eq 1 ]; then
         # shellcheck disable=SC2086  # patterns must be expanded
         rm -rf -- $outputs
-        warn "Removed existing simulation and extraction output in $SIMU_DIR"
+        warn "Removed existing simulation, REBOUND and extraction output
+        in $SIMU_DIR."
     else
         error "Simulation output already exists in: $SIMU_DIR
-        (snapshots_swift_pirates/, extraction/ or log/run_NNN.log)
+        (snapshots_swift_pirates/, snapshots_rebound/, extraction/ or log/run_NNN.log).
         Remove or move it, or rerun with --overwrite."
     fi
 fi
