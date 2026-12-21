@@ -112,9 +112,9 @@ c       Element arrays: index -NBOD..-1 planets, 1..NTPTOT particles
         DEV=TRIM(DIRO(1))//'/'//TRIM(EXTRFILE)//'.dat'
 
         IF (BTEST(IFLGCHK,0)) THEN
-           WRITE(*,*) ' Reading INTEGER*2 binary files '
+           WRITE(*,*) ' Reading XDR binary files (REAL*4 elements) '
         ELSE IF(BTEST(IFLGCHK,1)) THEN
-           WRITE(*,*) ' Reading REAL*4 binary files '
+           WRITE(*,*) ' Reading REAL*8 binary files '
         ELSE
            WRITE(*,*) ' Error: no binary file format specified '
            WRITE(*,*) '        in param file '
@@ -184,7 +184,7 @@ c This loop calculates the space needed to store everything
 c          OLOC=0
 
           DO WHILE(T.LT.TIM)
-            IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 i set = Integer*2
+            IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 set = XDR
               IERR = IO_READ_HDR(IU,T,NBOD,NLEFT)
 c              print*,'flag 0',T,nbod,nleft
             ELSE
@@ -201,7 +201,7 @@ c     &
               OK = .FALSE.
             END IF
             DO I=2,NBOD
-              IF (BTEST(IFLGCHK,0))  THEN    ! Bit 0 i set = Integer*2
+              IF (BTEST(IFLGCHK,0))  THEN    ! Bit 0 set = XDR
                 IERR = IO_READ_LINE(IU,ID,A,E,INC,CAPOM,OMEGA,CAPM)
               ELSE
                 IERR = IO_READ_LINE_R(IU,ID,A,E,INC,CAPOM,OMEGA,CAPM)
@@ -297,7 +297,7 @@ c        print*,oloc(1:nbod0,1:nbod0)
 
           NTP = 0
           DO NS = 1,NBSIMU
-            IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 i set = Integer*2
+            IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 set = XDR
               IERR = IO_READ_HDR(IU+NS,T,NBOD,NLEFT)
             ELSE
               IERR = IO_READ_HDR_R(IU+NS,T,NBOD,NLEFT)
@@ -312,7 +312,7 @@ c        print*,oloc(1:nbod0,1:nbod0)
             VYH(1) = 0.0d0
             VZH(1) = 0.0d0
             DO I=2,NBOD
-              IF (BTEST(IFLGCHK,0))  THEN    ! Bit 0 i set = Integer*2
+              IF (BTEST(IFLGCHK,0))  THEN    ! Bit 0 set = XDR
                 IERR = IO_READ_LINE(IU+NS,ID,A,E,INC,CAPOM,OMEGA,CAPM)
               ELSE
                 IERR = IO_READ_LINE_R(IU+NS,ID,A,E,INC,CAPOM,OMEGA,CAPM)

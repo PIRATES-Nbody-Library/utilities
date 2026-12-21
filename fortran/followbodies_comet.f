@@ -96,9 +96,9 @@ c          end do
 
 
         IF (BTEST(IFLGCHK,0)) THEN
-           WRITE(*,*) ' Reading an INTEGER*2 binary file '
+           WRITE(*,*) ' Reading an XDR binary file (REAL*4 elements) '
         ELSE IF(BTEST(IFLGCHK,1)) THEN
-           WRITE(*,*) ' Reading a REAL*4 binary file '
+           WRITE(*,*) ' Reading a REAL*8 binary file '
         ELSE
            WRITE(*,*) ' Error: no binary file format specified '
            WRITE(*,*) '        in param file '
@@ -111,7 +111,7 @@ c          end do
         open(unit=10,file=COUNTFILE,status='UNKNOWN')
         IREAD = 0
         MAIN_LOOP: DO WHILE (T.LT.TSTOP)
-          IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 i set = Integer*2
+          IF (BTEST(IFLGCHK,0))  THEN        ! Bit 0 set = XDR
             IERR = IO_READ_HDR(IU,T,NBOD,NLEFT)
           ELSE
             IERR = IO_READ_HDR_R(IU,T,NBOD,NLEFT)
@@ -121,7 +121,7 @@ c          end do
           iread = iread+1
           write(10,*)sngl(T),nleft
           DO I=2,NBOD
-            IF (BTEST(IFLGCHK,0))  THEN    ! Bit 0 i set = Integer*2
+            IF (BTEST(IFLGCHK,0))  THEN    ! Bit 0 set = XDR
               IERR = IO_READ_LINE(IU,ID,A,E,INC,CAPOM,OMEGA,CAPM)
             ELSE
               IERR = IO_READ_LINE_R(IU,ID,A,E,INC,CAPOM,OMEGA,CAPM)
